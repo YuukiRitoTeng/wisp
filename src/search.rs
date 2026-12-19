@@ -244,7 +244,11 @@ impl ResultItem {
         Some(
             ResultItem::new(
                 Kind::App,
-                if pinned { "从程序坞取消固定" } else { "固定到程序坞" },
+                if pinned {
+                    "从程序坞取消固定"
+                } else {
+                    "固定到程序坞"
+                },
                 self.title.clone(),
                 Action::DockPin {
                     id: id.clone(),

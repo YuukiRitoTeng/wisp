@@ -491,13 +491,7 @@ impl Settings {
             if self.welcome.is_some() {
                 self.config_rows(&mut messages);
             } else {
-                messages.push(Control::new(
-                    "config-help",
-                    "",
-                    "",
-                    Kind::Link("恢复配置".into()),
-                    true,
-                ));
+                messages.push(Control::new("config-help", "", "", Kind::Link("恢复配置".into()), true));
             }
         }
         self.messages = messages;

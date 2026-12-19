@@ -576,12 +576,7 @@ fn radio_item(
 ) -> ResultItem {
     match state {
         None => row(name, "检查中…", Action::Open(settings.into())).verb("打开"),
-        Some(None) => row(
-            name,
-            format!("此电脑没有 {name} 适配器"),
-            Action::Open(settings.into()),
-        )
-        .verb("打开"),
+        Some(None) => row(name, format!("此电脑没有 {name} 适配器"), Action::Open(settings.into())).verb("打开"),
         Some(Some((on, detail))) => match target {
             Some(target) => {
                 let title = format!("将 {name} {}", if target { "开启" } else { "关闭" });
@@ -800,12 +795,7 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
     match *name {
         "play" | "resume" | "pause" => vec![toggle],
         "next" | "skip" => vec![control("下一曲", Control::Next, glyph::NEXT, "下一曲")],
-        "previous" | "prev" => vec![control(
-            "上一曲",
-            Control::Previous,
-            glyph::PREVIOUS,
-            "上一曲",
-        )],
+        "previous" | "prev" => vec![control("上一曲", Control::Previous, glyph::PREVIOUS, "上一曲")],
         "media" | "music" => vec![
             toggle,
             control("下一曲", Control::Next, glyph::NEXT, "下一曲"),
@@ -875,13 +865,9 @@ fn quit_item(query: &str) -> Option<ResultItem> {
         .any(|verb| verb.starts_with(query) || format!("{verb} {name}").starts_with(query));
     matches.then(|| {
         let title = format!("退出 {}", crate::channel::NAME);
-        row(
-            &title,
-            "关闭启动器并恢复任务栏",
-            Action::Command(Command::Quit),
-        )
-        .glyph(glyph::CLOSE)
-        .verb("退出")
+        row(&title, "关闭启动器并恢复任务栏", Action::Command(Command::Quit))
+            .glyph(glyph::CLOSE)
+            .verb("退出")
     })
 }
 
@@ -1096,13 +1082,9 @@ fn output_items(outputs: Result<Vec<audio::Output>, String>) -> Vec<ResultItem> 
                         .glyph(glyph::CHECK)
                         .verb("设置")
                 } else {
-                    row(
-                        output.name,
-                        "输出设备",
-                        Action::Command(Command::Output(output.id)),
-                    )
-                    .glyph(glyph::SPEAKER)
-                    .verb("使用")
+                    row(output.name, "输出设备", Action::Command(Command::Output(output.id)))
+                        .glyph(glyph::SPEAKER)
+                        .verb("使用")
                 }
             })
             .collect(),
@@ -1134,7 +1116,11 @@ fn setting_actions(query: &str, state: &State) -> Vec<ResultItem> {
                         } else {
                             "关闭夜间模式"
                         },
-                        if on { "已开启夜间模式" } else { "已关闭夜间模式" },
+                        if on {
+                            "已开启夜间模式"
+                        } else {
+                            "已关闭夜间模式"
+                        },
                         Action::Command(Command::NightLight(target)),
                     )
                     .glyph(glyph::SETTINGS),
@@ -1411,10 +1397,7 @@ mod tests {
         assert_eq!(items[1].subtitle, "已保存");
         assert!(matches!(&items[1].action, Action::Command(Command::WifiConnect(p)) if p == "Office"));
         assert_eq!(items.last().unwrap().title, "显示附近的网络");
-        assert_eq!(
-            network_items(state.wifi.as_ref(), None)[0].title,
-            "正在查找网络…"
-        );
+        assert_eq!(network_items(state.wifi.as_ref(), None)[0].title, "正在查找网络…");
     }
 }
 
@@ -1437,14 +1420,7 @@ mod system_action_tests {
         for on in [false, true] {
             state.night_light = Some(on);
             let rows = search("night light", &state);
-            assert_eq!(
-                rows[0].title,
-                if on {
-                    "关闭夜间模式"
-                } else {
-                    "开启夜间模式"
-                }
-            );
+            assert_eq!(rows[0].title, if on { "关闭夜间模式" } else { "开启夜间模式" });
             assert!(matches!(rows[0].action, Action::Command(Command::NightLight(target)) if target != on));
             assert!(matches!(
                 search("night light off", &state)[0].action,

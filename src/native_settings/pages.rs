@@ -38,9 +38,7 @@ impl Settings {
         if step == 0 {
             add(
                 "intro",
-                &format!(
-                    "将鼠标移到屏幕{edge_name}，唤出程序坞。按快捷键，输入应用或文件的名称，再按 Enter。"
-                ),
+                &format!("将鼠标移到屏幕{edge_name}，唤出程序坞。按快捷键，输入应用或文件的名称，再按 Enter。"),
                 "",
                 Kind::Heading,
             );
@@ -124,13 +122,7 @@ impl Settings {
             rows.push(Control::new(id, label, hint, kind, enabled));
         };
         add_enabled("group:startup", "启动", "", Kind::Heading, true);
-        add_enabled(
-            "autostart",
-            "开机自启",
-            "",
-            Kind::Toggle(self.autostart),
-            true,
-        );
+        add_enabled("autostart", "开机自启", "", Kind::Toggle(self.autostart), true);
         add_enabled("group:updates", "更新", "", Kind::Heading, true);
         add_enabled(
             "check_for_updates",
@@ -193,10 +185,7 @@ impl Settings {
             },
             c.dock,
         );
-        let mut screens = vec![
-            ("pointer".into(), "跟随鼠标".into()),
-            ("main".into(), "主屏幕".into()),
-        ];
+        let mut screens = vec![("pointer".into(), "跟随鼠标".into()), ("main".into(), "主屏幕".into())];
         screens.extend(crate::screens::list().into_iter().map(|s| (s.id, s.name)));
         if !c.dock_screen.is_empty() && !screens.iter().any(|(v, _)| v.eq_ignore_ascii_case(&c.dock_screen)) {
             screens.push((c.dock_screen.clone(), "未连接的屏幕".into()));
@@ -408,13 +397,7 @@ impl Settings {
             true,
         );
         let tint_on = !c.dock_color.is_empty();
-        add(
-            "custom-color",
-            "为程序坞和启动器着色",
-            "",
-            Kind::Toggle(tint_on),
-            true,
-        );
+        add("custom-color", "为程序坞和启动器着色", "", Kind::Toggle(tint_on), true);
         let color = self.shown_color();
         add(
             "preset",
@@ -510,13 +493,7 @@ impl Settings {
             Kind::Toggle(c.show_recent),
             true,
         );
-        add(
-            "clear_search",
-            "打开后清空搜索",
-            "",
-            Kind::Toggle(c.clear_search),
-            true,
-        );
+        add("clear_search", "打开后清空搜索", "", Kind::Toggle(c.clear_search), true);
         add("group:placement", "位置", "", Kind::Heading, true);
         add(
             "position",
@@ -604,10 +581,7 @@ impl Settings {
                 .into(),
                 "再次检查",
             ),
-            Updates::Available(release) => (
-                format!("Wisp {} 已发布。", release.version()),
-                "安装并重启",
-            ),
+            Updates::Available(release) => (format!("Wisp {} 已发布。", release.version()), "安装并重启"),
             Updates::Installing => ("正在安装并重启…".into(), "安装中…"),
             Updates::Failed(error) => (error.clone(), "重试"),
         };

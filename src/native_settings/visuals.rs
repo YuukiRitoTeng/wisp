@@ -353,7 +353,7 @@ impl Canvas<'_> {
             t.rt.FillRectangle(&bounds, paper);
         }
         let title = page_title(scene.page);
-        let heading = match scene.welcome {
+        let heading: String = match scene.welcome {
             Some(0) => "欢迎".into(),
             Some(1) => "快捷键".into(),
             Some(_) => "启动".into(),
@@ -523,7 +523,9 @@ impl Canvas<'_> {
                 } else {
                     controls::right_field(
                         &r,
-                        (s.chars().map(|c| if c.is_ascii() { 7. } else { 14. }).sum::<f32>() + if c.id == "picker" { 34. } else { 23. }).clamp(54., 172.),
+                        (s.chars().map(|c| if c.is_ascii() { 7. } else { 14. }).sum::<f32>()
+                            + if c.id == "picker" { 34. } else { 23. })
+                        .clamp(54., 172.),
                         28.,
                     )
                 };

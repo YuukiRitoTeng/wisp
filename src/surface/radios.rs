@@ -413,11 +413,7 @@ impl Panel {
                     widgets.push(network);
                 }
                 if networks.location_off {
-                    widgets.push(link(
-                        "定位已关闭 · 开启",
-                        "",
-                        "ms-settings:privacy-location",
-                    ));
+                    widgets.push(link("定位已关闭 · 开启", "", "ms-settings:privacy-location"));
                 } else if networks.list.is_empty() {
                     widgets.push(row(
                         "No networks found",
