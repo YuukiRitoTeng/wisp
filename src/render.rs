@@ -631,7 +631,13 @@ impl Renderer {
                 Some(cover) => cover.origin,
                 None => crate::morph::content_offset_on(frame.edge, size.width, size.height, width, height),
             };
-            let content = Content { x, y, width, height, home: self.home };
+            let content = Content {
+                x,
+                y,
+                width,
+                height,
+                home: self.home,
+            };
             let layer = |opacity| D2D1_LAYER_PARAMETERS {
                 contentBounds: rect(-10000., -10000., 10000., 10000.),
                 opacity,

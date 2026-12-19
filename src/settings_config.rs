@@ -153,7 +153,9 @@ fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
                 crate::hotkey::parse(spec)?;
             }
         }
-        "win_key" | "win_number_keys" | "start_menu" if !value.is_bool() => return Err(format!("{key} must be true or false.")),
+        "win_key" | "win_number_keys" | "start_menu" if !value.is_bool() => {
+            return Err(format!("{key} must be true or false."));
+        }
         "win_key" | "win_number_keys" | "start_menu" => {}
         "search_url" => validate_url(value.as_str().ok_or("Search URL must be text.")?)?,
         "max_results" if !value.as_integer().is_some_and(|value| (1..=20).contains(&value)) => {

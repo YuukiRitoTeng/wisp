@@ -275,7 +275,11 @@ impl ResultItem {
         Some(
             ResultItem::new(
                 Kind::App,
-                if pinned { "从首页取消固定" } else { "固定到首页" },
+                if pinned {
+                    "从首页取消固定"
+                } else {
+                    "固定到首页"
+                },
                 self.title.clone(),
                 Action::StartPin {
                     id: id.clone(),
@@ -1353,6 +1357,15 @@ mod dock_action_tests {
             }
         ));
         assert_eq!(app.dock_action(true).unwrap().title, "从程序坞取消固定");
+        assert!(matches!(
+            app.start_action(false).unwrap().action,
+            Action::StartPin {
+                pinned: true,
+                path: None,
+                ..
+            }
+        ));
+        assert_eq!(app.start_action(true).unwrap().title, "从首页取消固定");
         assert!(
             ResultItem::new(Kind::File, "File", "", Action::Open("file".into()))
                 .dock_action(false)

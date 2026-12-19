@@ -54,7 +54,12 @@ impl Grid {
             Hit::Pinned => rect(INSET, 68.0, INSET + 114.0, 102.0),
             Hit::All => rect(INSET + 122.0, 68.0, INSET + 236.0, 102.0),
             Hit::Quick => rect(INSET, self.height - 38.0, INSET + 112.0, self.height - 8.0),
-            Hit::Settings => rect(self.width - 88.0, self.height - 38.0, self.width - INSET, self.height - 8.0),
+            Hit::Settings => rect(
+                self.width - 88.0,
+                self.height - 38.0,
+                self.width - INSET,
+                self.height - 8.0,
+            ),
             Hit::App(index) => self.tile(index),
         }
     }
@@ -88,7 +93,10 @@ pub(super) unsafe fn draw(t: &mut Target, fm: &Formats, f: &Frame, height: f32, 
         let brush = &t.brush;
         let grid = Grid::new(f.width, height);
         brush.SetColor(&p.divider);
-        rt.FillRectangle(&rect(INSET, layout::INPUT_H, f.width - INSET, layout::INPUT_H + 1.0), brush);
+        rt.FillRectangle(
+            &rect(INSET, layout::INPUT_H, f.width - INSET, layout::INPUT_H + 1.0),
+            brush,
+        );
 
         for (hit, label, selected) in [
             (Hit::Pinned, "固定应用", !all),
@@ -102,7 +110,13 @@ pub(super) unsafe fn draw(t: &mut Target, fm: &Formats, f: &Frame, height: f32, 
             if selected {
                 brush.SetColor(&p.accent);
                 let mid = (bounds.left + bounds.right) / 2.0;
-                rt.FillRoundedRectangle(&rounded(rect(mid - 12.0, bounds.bottom - 3.0, mid + 12.0, bounds.bottom - 1.0), 1.0), brush);
+                rt.FillRoundedRectangle(
+                    &rounded(
+                        rect(mid - 12.0, bounds.bottom - 3.0, mid + 12.0, bounds.bottom - 1.0),
+                        1.0,
+                    ),
+                    brush,
+                );
             }
             brush.SetColor(&p.text);
             draw_text(rt, label, &fm.small, bounds, brush);
@@ -112,13 +126,24 @@ pub(super) unsafe fn draw(t: &mut Target, fm: &Formats, f: &Frame, height: f32, 
             brush.SetColor(&p.subtext);
             draw_text(
                 rt,
-                if all { "正在读取已安装应用…" } else { "在全部应用或搜索结果中右键固定应用" },
+                if all {
+                    "正在读取已安装应用…"
+                } else {
+                    "在全部应用或搜索结果中右键固定应用"
+                },
                 &fm.small,
                 rect(INSET, GRID_TOP, f.width - INSET, height - FOOTER_H),
                 brush,
             );
         }
-        for (slot, (index, item)) in f.results.iter().enumerate().skip(f.scroll).take(grid.capacity()).enumerate() {
+        for (slot, (index, item)) in f
+            .results
+            .iter()
+            .enumerate()
+            .skip(f.scroll)
+            .take(grid.capacity())
+            .enumerate()
+        {
             let bounds = grid.tile(slot);
             if index == f.selected {
                 brush.SetColor(&p.row_selected);
@@ -126,20 +151,43 @@ pub(super) unsafe fn draw(t: &mut Target, fm: &Formats, f: &Frame, height: f32, 
             }
             let mid = (bounds.left + bounds.right) / 2.0;
             let icon_rect = rect(mid - 18.0, bounds.top + 9.0, mid + 18.0, bounds.top + 45.0);
-            let icon = item.icon.as_ref().and_then(|key| {
-                f.icons.get(key).and_then(|px| bitmap(&mut t.bitmaps, rt, key, px))
-            });
+            let icon = item
+                .icon
+                .as_ref()
+                .and_then(|key| f.icons.get(key).and_then(|px| bitmap(&mut t.bitmaps, rt, key, px)));
             if let Some(icon) = icon {
-                rt.DrawBitmap(&icon, Some(&icon_rect), 1.0, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None);
+                rt.DrawBitmap(
+                    &icon,
+                    Some(&icon_rect),
+                    1.0,
+                    D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                    None,
+                );
             } else {
                 brush.SetColor(&p.tile);
                 rt.FillRoundedRectangle(&rounded(icon_rect, 9.0), brush);
                 brush.SetColor(&p.subtext);
-                let letter = item.title.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
+                let letter = item
+                    .title
+                    .chars()
+                    .next()
+                    .map(|c| c.to_uppercase().to_string())
+                    .unwrap_or_default();
                 draw_text(rt, &letter, &fm.letter, icon_rect, brush);
             }
             brush.SetColor(&p.text);
-            draw_text(rt, &item.title, &fm.small, rect(bounds.left + 4.0, bounds.top + 49.0, bounds.right - 4.0, bounds.bottom - 4.0), brush);
+            draw_text(
+                rt,
+                &item.title,
+                &fm.small,
+                rect(
+                    bounds.left + 4.0,
+                    bounds.top + 49.0,
+                    bounds.right - 4.0,
+                    bounds.bottom - 4.0,
+                ),
+                brush,
+            );
         }
 
         if f.results.len() > grid.capacity() {
@@ -152,11 +200,20 @@ pub(super) unsafe fn draw(t: &mut Target, fm: &Formats, f: &Frame, height: f32, 
             rt.FillRoundedRectangle(&rounded(rect(f.width - 7.0, y, f.width - 4.0, y + thumb), 1.5), brush);
         }
         brush.SetColor(&p.divider);
-        rt.FillRectangle(&rect(INSET, height - FOOTER_H, f.width - INSET, height - FOOTER_H + 1.0), brush);
+        rt.FillRectangle(
+            &rect(INSET, height - FOOTER_H, f.width - INSET, height - FOOTER_H + 1.0),
+            brush,
+        );
         if f.width > 440.0 {
             brush.SetColor(&p.subtext);
             let count = format!("{} 个应用 · 右键管理固定项", f.results.len());
-            draw_text(rt, &count, &fm.small, rect(INSET + 120.0, height - 38.0, f.width - 98.0, height - 8.0), brush);
+            draw_text(
+                rt,
+                &count,
+                &fm.small,
+                rect(INSET + 120.0, height - 38.0, f.width - 98.0, height - 8.0),
+                brush,
+            );
         }
     }
 }

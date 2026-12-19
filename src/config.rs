@@ -331,8 +331,7 @@ impl Config {
             Err(error) => return Err(error.to_string()),
         };
         Self::parse(&text)?;
-        let mut doc: toml_edit::DocumentMut =
-            text.parse().map_err(|error: toml_edit::TomlError| error.to_string())?;
+        let mut doc: toml_edit::DocumentMut = text.parse().map_err(|error: toml_edit::TomlError| error.to_string())?;
         if doc.contains_key("start_menu") {
             return Ok(());
         }
@@ -709,7 +708,8 @@ window_list = \"multiple\" # titles
         std::fs::write(
             &path,
             "dock = true\nhide_taskbar = true\nwin_key = false\nhotkey = 'Alt+Space'\ntransparency = 70\n",
-        ).unwrap();
+        )
+        .unwrap();
         Config::adopt_start_menu_at(&path).unwrap();
         let config = Config::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert!(config.start_menu && config.win_key && !config.dock && !config.hide_taskbar);
@@ -721,7 +721,11 @@ window_list = \"multiple\" # titles
         assert!(config.dock && config.hide_taskbar && !config.win_key);
         std::fs::write(&path, format!("{custom}start_menu = false\n")).unwrap();
         Config::adopt_start_menu_at(&path).unwrap();
-        assert!(!Config::parse(&std::fs::read_to_string(&path).unwrap()).unwrap().start_menu);
+        assert!(
+            !Config::parse(&std::fs::read_to_string(&path).unwrap())
+                .unwrap()
+                .start_menu
+        );
     }
 
     #[test]

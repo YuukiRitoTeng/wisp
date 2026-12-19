@@ -1581,8 +1581,7 @@ impl Launcher {
             layout::WIDTH
         };
         self.home_height = home::HEIGHT.min(
-            ((work.bottom - work.top - margin - self.px(BOTTOM_MARGIN)) as f32 * 96.0 / self.dpi as f32)
-                .max(250.0),
+            ((work.bottom - work.top - margin - self.px(BOTTOM_MARGIN)) as f32 * 96.0 / self.dpi as f32).max(250.0),
         );
         let left = work.left + (work.right - work.left - width) / 2;
         if side {
@@ -1621,7 +1620,9 @@ impl Launcher {
             } else {
                 work.bottom - self.position.1 - margin
             };
-            self.home_height = self.home_height.min((available as f32 * 96.0 / self.dpi as f32).max(250.0));
+            self.home_height = self
+                .home_height
+                .min((available as f32 * 96.0 / self.dpi as f32).max(250.0));
             self.fit_selection();
         }
         self.apply_size();
@@ -2103,7 +2104,11 @@ impl Launcher {
 
     fn home_results(&self) -> Vec<ResultItem> {
         if self.home_all {
-            return self.apps.iter().map(|app| search::app_result(app, Vec::new())).collect();
+            return self
+                .apps
+                .iter()
+                .map(|app| search::app_result(app, Vec::new()))
+                .collect();
         }
         use crate::dock::pins::{Pin, load, save, set};
         let directory = util::data_dir();
@@ -2115,17 +2120,52 @@ impl Launcher {
             pins = load(&directory.join("dock-pins.toml"));
             pins.retain(|pin| self.apps.iter().any(|app| app.id.eq_ignore_ascii_case(&pin.id)));
             if pins.is_empty() {
-                for app in self.apps.iter().filter(|app| {
-                    ["edge", "explorer", "notepad", "calculator", "paint", "terminal", "chrome", "visual studio code", "settings", "steam", "chatgpt", "outlook"]
+                for app in self
+                    .apps
+                    .iter()
+                    .filter(|app| {
+                        [
+                            "edge",
+                            "explorer",
+                            "notepad",
+                            "calculator",
+                            "paint",
+                            "terminal",
+                            "chrome",
+                            "visual studio code",
+                            "settings",
+                            "steam",
+                            "chatgpt",
+                            "outlook",
+                        ]
                         .iter()
-                        .any(|name| app.name.to_lowercase().contains(*name)
-                            || app.aliases.iter().any(|alias| alias == *name))
-                }).take(18) {
-                    set(&mut pins, Pin { id: app.id.clone(), name: app.name.clone(), path: app.path.clone() }, true);
+                        .any(|name| {
+                            app.name.to_lowercase().contains(*name) || app.aliases.iter().any(|alias| alias == *name)
+                        })
+                    })
+                    .take(18)
+                {
+                    set(
+                        &mut pins,
+                        Pin {
+                            id: app.id.clone(),
+                            name: app.name.clone(),
+                            path: app.path.clone(),
+                        },
+                        true,
+                    );
                 }
                 if pins.is_empty() {
                     for app in self.apps.iter().take(12) {
-                        set(&mut pins, Pin { id: app.id.clone(), name: app.name.clone(), path: app.path.clone() }, true);
+                        set(
+                            &mut pins,
+                            Pin {
+                                id: app.id.clone(),
+                                name: app.name.clone(),
+                                path: app.path.clone(),
+                            },
+                            true,
+                        );
                     }
                 }
             }
@@ -2159,7 +2199,9 @@ impl Launcher {
         let selected = result_selection(&self.results, anchor, self.selected);
         self.set_selection(selected);
         self.fit_selection();
-        if self.window_h() != height_before || (self.config.start_menu && self.visible && !capture::active()) {
+        if self.window_h() != height_before
+            || (self.config.start_menu && self.visible && self.outline != Some(self.launcher_rect()))
+        {
             self.apply_size();
         }
         self.invalidate();
@@ -3048,14 +3090,22 @@ impl Launcher {
             window.key(vk);
             return true;
         }
-        let page = if self.home_active() { self.home_grid().rows } else { self.list_rows() } as isize;
+        let page = if self.home_active() {
+            self.home_grid().rows
+        } else {
+            self.list_rows()
+        } as isize;
         let mut edited = false;
         match vk {
             VK_ESCAPE => {
                 if self.preview_shape.is_some() {
                     self.leave_preview(true);
                 } else if !self.leave_scope() {
-                    if self.home_quick && self.config.start_menu && self.surface.is_none() && self.editor.text().is_empty() {
+                    if self.home_quick
+                        && self.config.start_menu
+                        && self.surface.is_none()
+                        && self.editor.text().is_empty()
+                    {
                         self.home_quick = false;
                         self.update_results();
                     } else {
@@ -3164,7 +3214,8 @@ impl Launcher {
 
     fn home_hit(&self, x: i32, y: i32) -> Option<home::Hit> {
         let scale = 96.0 / self.dpi as f32;
-        self.home_grid().hit(x as f32 * scale, y as f32 * scale, self.scroll, self.results.len())
+        self.home_grid()
+            .hit(x as f32 * scale, y as f32 * scale, self.scroll, self.results.len())
     }
 
     fn row_at(&self, x: i32, y: i32) -> Option<usize> {
@@ -4531,15 +4582,17 @@ unsafe fn wndproc_inner(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) ->
                 }
                 l.result_press = if l.visible && l.surface.is_none() {
                     let (x, y) = l.content_point(point.0, point.1);
-                    l.row_at(x, y).and_then(|row| l.results.get(row)).map(|item| ResultPress {
-                        point,
-                        item: item.clone(),
-                        drag: if l.morph.is_none() {
-                            Payload::from_result(item)
-                        } else {
-                            None
-                        },
-                    })
+                    l.row_at(x, y)
+                        .and_then(|row| l.results.get(row))
+                        .map(|item| ResultPress {
+                            point,
+                            item: item.clone(),
+                            drag: if l.morph.is_none() {
+                                Payload::from_result(item)
+                            } else {
+                                None
+                            },
+                        })
                 } else {
                     None
                 };

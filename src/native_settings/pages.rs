@@ -38,7 +38,11 @@ impl Settings {
         if step == 0 {
             add(
                 "intro",
-                &format!("将鼠标移到屏幕{edge_name}，唤出程序坞。按快捷键，输入应用或文件的名称，再按 Enter。"),
+                &if self.config.dock {
+                    format!("将鼠标移到屏幕{edge_name}，唤出程序坞。按快捷键打开 Wisp。")
+                } else {
+                    "按 Win 打开应用首页，点击图标或直接输入文字搜索。Windows 任务栏默认保持原样。".into()
+                },
                 "",
                 Kind::Heading,
             );

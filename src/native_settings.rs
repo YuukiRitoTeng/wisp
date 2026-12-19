@@ -1360,6 +1360,10 @@ mod tests {
     fn fixture(path: PathBuf) -> Settings {
         let store = Store::new(path);
         store.ensure_exists().unwrap();
+        // Exercise the optional dock with explicit preferences, independently of fresh defaults.
+        store.set("dock", true.into()).unwrap();
+        store.set("hide_taskbar", true.into()).unwrap();
+        store.set("win_key", false.into()).unwrap();
         let config = store.load().unwrap();
         let mut s = Settings {
             hwnd: HWND::default(),
@@ -1558,6 +1562,11 @@ mod tests {
         assert!(s.store.load().unwrap().win_key);
         assert!(!s.controls.iter().find(|c| c.id == "hotkey").unwrap().focusable());
         activate(&mut s, "win_key", 1);
+        assert!(s.store.load().unwrap().start_menu);
+        activate(&mut s, "start_menu", 1);
+        assert!(!s.store.load().unwrap().start_menu);
+        activate(&mut s, "start_menu", 1);
+        assert!(s.store.load().unwrap().start_menu);
         s.page = DOCK;
         s.rebuild();
         activate(&mut s, "win_number_keys", 1);
