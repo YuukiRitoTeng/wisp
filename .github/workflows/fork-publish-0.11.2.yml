@@ -1,0 +1,51 @@
+name: Publish verified Wisp 0.11.2
+
+on:
+  push:
+    branches: ['release/wisp-0.11.2']
+    paths: ['.github/workflows/fork-publish-0.11.2.yml']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'YuukiRitoTeng/wisp'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TESTED_SHA: 03d5bcfadb8b161b2ae9a041cabb69a13577e8c5
+    steps:
+      - name: Verify the exact tested build
+        run: |
+          set -euo pipefail
+          for run in 50482426541 50482426600; do
+            test "$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json headSha --jq .headSha)" = "$TESTED_SHA"
+            test "$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = success
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: wisp-zh-x86_64
+          path: dist
+          github-token: ${{ github.token }}
+          run-id: 50482426600
+      - name: Publish the verified executable and checksum
+        run: |
+          set -euo pipefail
+          mv dist/wisp.exe dist/wisp-0.11.2-x86_64.exe
+          (cd dist && sha256sum wisp-0.11.2-x86_64.exe > SHA256SUMS.txt)
+          cat > release-notes.md <<'EOF'
+          ## 应用首页
+
+          - 默认单按 Win 打开图标首页，保留 Windows 原生任务栏。
+          - 固定应用、全部应用、原有搜索；右键或 Tab 固定/取消固定。
+          - 默认亚克力透明度 83%，原程序坞和快捷操作仍可选用。
+          - 第一次升级仅迁移与上一版默认值匹配的配置；固定项独立存储。
+          - 通过 Windows CI、两种 Clippy 检查、478 项单元测试及 17 项集成测试；8 项原有忽略测试未运行。
+
+          下载 x86_64 EXE。构建未使用上游代码签名证书。
+          EOF
+          gh release create 0.11.2 dist/wisp-0.11.2-x86_64.exe dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" \
+            --title "Wisp 0.11.2 · 应用首页" --notes-file release-notes.md --latest
