@@ -505,7 +505,7 @@ fn settings_installs_a_portable_copy() {
     let lock = test.hold_lock();
     let output = test.command(&portable, "cancel", &["--install"]).output().unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("Try again"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("请等待完成后重试"));
     drop(lock);
     assert!(!test.installed.exists());
 
