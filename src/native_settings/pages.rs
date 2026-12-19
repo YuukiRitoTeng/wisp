@@ -121,6 +121,13 @@ impl Settings {
         let mut add_enabled = |id: &str, label: &str, hint: &str, kind, enabled| {
             rows.push(Control::new(id, label, hint, kind, enabled));
         };
+        add_enabled(
+            "start_menu",
+            "应用图标首页",
+            "打开时显示固定应用；关闭可恢复原有搜索启动器。",
+            Kind::Toggle(c.start_menu),
+            true,
+        );
         add_enabled("group:startup", "启动", "", Kind::Heading, true);
         add_enabled("autostart", "开机自启", "", Kind::Toggle(self.autostart), true);
         add_enabled("group:updates", "更新", "", Kind::Heading, true);

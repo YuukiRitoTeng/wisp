@@ -86,6 +86,12 @@ pub enum Action {
         path: Option<String>,
         pinned: bool,
     },
+    StartPin {
+        id: String,
+        name: String,
+        path: Option<String>,
+        pinned: bool,
+    },
     SoundView,
     SurfaceBack,
     Update,
@@ -251,6 +257,27 @@ impl ResultItem {
                 },
                 self.title.clone(),
                 Action::DockPin {
+                    id: id.clone(),
+                    name: self.title.clone(),
+                    path: path.clone(),
+                    pinned: !pinned,
+                },
+            )
+            .glyph("\u{E718}")
+            .verb(if pinned { "取消固定" } else { "固定" }),
+        )
+    }
+
+    pub fn start_action(&self, pinned: bool) -> Option<ResultItem> {
+        let Action::Launch { id, path, .. } = &self.action else {
+            return None;
+        };
+        Some(
+            ResultItem::new(
+                Kind::App,
+                if pinned { "从首页取消固定" } else { "固定到首页" },
+                self.title.clone(),
+                Action::StartPin {
                     id: id.clone(),
                     name: self.title.clone(),
                     path: path.clone(),
@@ -660,7 +687,7 @@ fn bang_result(bang: &Bang, trigger: &str, query: &str, search_url: &str) -> Res
     }
 }
 
-fn app_result(app: &AppEntry, highlights: Vec<(u32, u32)>) -> ResultItem {
+pub(crate) fn app_result(app: &AppEntry, highlights: Vec<(u32, u32)>) -> ResultItem {
     let mut item = ResultItem::new(
         Kind::App,
         app.name.clone(),

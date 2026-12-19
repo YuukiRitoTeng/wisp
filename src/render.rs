@@ -25,6 +25,9 @@ use crate::surface::{Input, Widget};
 use crate::theme::Palette;
 use crate::util::{wide, with_utf16};
 
+#[path = "render/home.rs"]
+pub mod home;
+
 pub mod layout {
     pub const WIDTH: f32 = 680.0;
     pub const INPUT_H: f32 = 58.0;
@@ -501,6 +504,7 @@ pub struct Renderer {
     target: Option<Target>,
     dpi: f32,
     input_scroll: f32,
+    home: Option<bool>,
     /// Where the last frame drew each widget's stops, for mouse clicks.
     stops: Vec<(usize, usize, Rect)>,
 }
@@ -549,6 +553,7 @@ impl Renderer {
                 target: None,
                 dpi: 96.0,
                 input_scroll: 0.0,
+                home: None,
                 stops: Vec::new(),
             })
         }
@@ -600,6 +605,10 @@ impl Renderer {
         }
     }
 
+    pub fn set_home(&mut self, all_apps: Option<bool>) {
+        self.home = all_apps;
+    }
+
     pub fn draw(
         &mut self,
         hwnd: HWND,
@@ -622,7 +631,7 @@ impl Renderer {
                 Some(cover) => cover.origin,
                 None => crate::morph::content_offset_on(frame.edge, size.width, size.height, width, height),
             };
-            let content = Content { x, y, width, height };
+            let content = Content { x, y, width, height, home: self.home };
             let layer = |opacity| D2D1_LAYER_PARAMETERS {
                 contentBounds: rect(-10000., -10000., 10000., 10000.),
                 opacity,
@@ -919,6 +928,7 @@ struct Content {
     y: f32,
     width: f32,
     height: f32,
+    home: Option<bool>,
 }
 
 unsafe fn draw_frame(
@@ -938,6 +948,7 @@ unsafe fn draw_frame(
             y: oy,
             width,
             height: window_h,
+            home,
         } = content;
         let brush = &t.brush;
         let accent = &t.accent;
@@ -974,7 +985,9 @@ unsafe fn draw_frame(
             text_x += chip_w + 10.0;
         }
         // Quiet key hints at the box's end, once there is something to move through.
-        let keys = if f.surface.is_some() {
+        let keys = if home.is_some() {
+            ""
+        } else if f.surface.is_some() {
             "\u{2191}\u{2193} 移动    \u{2190}\u{2192} 调节    Esc 关闭"
         } else if f.rows > 0 && f.preview_hint {
             "\u{2191}\u{2193} 移动    Ctrl+Y 预览    Esc 关闭"
@@ -1057,6 +1070,11 @@ unsafe fn draw_frame(
             rt.FillRectangle(&rect(caret_at, mid - 12.0, caret_at + 1.5, mid + 12.0), accent);
         }
         rt.SetTransform(&Matrix3x2::translation(ox, oy));
+
+        if let Some(all_apps) = home {
+            home::draw(t, fm, f, window_h, all_apps);
+            return Ok(());
+        }
 
         let divider = if f.bottom { input_y - 1.0 } else { INPUT_H };
         if f.surface.is_some() {

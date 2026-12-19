@@ -29,7 +29,7 @@ use crate::drag::{self, Payload};
 use crate::files::{self, FileResults, FileSearch};
 use crate::history::History;
 use crate::indexer::{AppEntry, IconPixels, IndexEvent, Indexer};
-use crate::render::{Cover, Frame, Renderer, SurfaceFrame, layout};
+use crate::render::{Cover, Frame, Renderer, SurfaceFrame, home, layout};
 use crate::search::{self, Action, Drill, FileScope, Kind, ResultItem, Searcher};
 use crate::surface::nav::{self, Direction, Rect};
 use crate::surface::quick::Slot;
@@ -354,6 +354,9 @@ pub fn run() -> Result<()> {
             dpi: system_dpi,
             position: (0, 0),
             launcher_width: layout::WIDTH,
+            home_height: home::HEIGHT,
+            home_all: false,
+            home_quick: false,
             rows_that_fit: usize::MAX,
             visible: false,
             editor: crate::editor::Editor::default(),
@@ -513,6 +516,9 @@ struct Launcher {
     /// bottom edge at the bottom of the screen, in physical pixels.
     position: (i32, i32),
     launcher_width: f32,
+    home_height: f32,
+    home_all: bool,
+    home_quick: bool,
     /// Number of results that fit in the current monitor's work area.
     rows_that_fit: usize,
     visible: bool,
@@ -958,7 +964,7 @@ impl Launcher {
     }
 
     fn sync_win_key(&mut self) {
-        let options = (self.config.win_key, self.config.win_number_keys);
+        let options = (self.config.win_key, self.config.dock && self.config.win_number_keys);
         if self.win_key_hook.as_ref().is_some_and(|hook| hook.options != options) {
             self.win_key_hook = None;
         }
@@ -1415,8 +1421,14 @@ impl Launcher {
             self.previous_foreground = unsafe { GetForegroundWindow() };
             self.previous_target = commands::open_windows::Target::capture(self.previous_foreground);
         }
-        // Selecting the previous query lets the user replace it by typing.
-        self.editor.select_all();
+        if self.config.start_menu && !capture::active() {
+            self.home_all = false;
+            self.home_quick = false;
+            self.editor.set_text("");
+        } else {
+            // Selecting the previous query lets the user replace it by typing.
+            self.editor.select_all();
+        }
         self.update_results();
         self.place_on_active_monitor();
         if let Some(from) = from {
@@ -1558,16 +1570,20 @@ impl Launcher {
         };
 
         let margin = self.px(16.0);
-        let width = if side {
+        let width = if side || self.config.start_menu {
             self.px(layout::WIDTH).min((work.right - work.left).max(1))
         } else {
             self.px(layout::WIDTH)
         };
-        self.launcher_width = if side {
+        self.launcher_width = if side || self.config.start_menu {
             width as f32 * 96.0 / self.dpi as f32
         } else {
             layout::WIDTH
         };
+        self.home_height = home::HEIGHT.min(
+            ((work.bottom - work.top - margin - self.px(BOTTOM_MARGIN)) as f32 * 96.0 / self.dpi as f32)
+                .max(250.0),
+        );
         let left = work.left + (work.right - work.left - width) / 2;
         if side {
             // Placed from the selected monitor, not the dock's cached HWND
@@ -1598,6 +1614,15 @@ impl Launcher {
             let available = (work.bottom - margin - top) as f32 * 96.0 / self.dpi as f32;
             self.rows_that_fit = fit_rows(available);
             self.position = (left, top);
+        }
+        if self.home_active() {
+            let available = if self.bottom() {
+                self.position.1 - work.top - margin
+            } else {
+                work.bottom - self.position.1 - margin
+            };
+            self.home_height = self.home_height.min((available as f32 * 96.0 / self.dpi as f32).max(250.0));
+            self.fit_selection();
         }
         self.apply_size();
     }
@@ -1632,8 +1657,27 @@ impl Launcher {
     /// The launcher's height in DIPs. Surfaces reserve their widget budget,
     /// and so does search away from the dock; beside it, search uses only
     /// its populated rows and their section headers.
+    fn home_active(&self) -> bool {
+        self.config.start_menu
+            && !self.home_quick
+            && !capture::active()
+            && self.scope.is_none()
+            && self.surface.is_none()
+            && self.editor.text().is_empty()
+    }
+
+    fn home_grid(&self) -> home::Grid {
+        home::Grid::new(self.launcher_width, self.home_height)
+    }
+
+    fn query_bottom(&self) -> bool {
+        self.bottom() && (!self.config.start_menu || capture::active() || self.home_quick)
+    }
+
     fn window_h(&self) -> f32 {
-        if self.surface.is_some() {
+        if self.home_active() {
+            self.home_height
+        } else if self.surface.is_some() {
             layout::LIST_TOP + self.view_height() + layout::LIST_PAD
         } else {
             self.search_height(&self.visible_sections())
@@ -1949,6 +1993,12 @@ impl Launcher {
             self.finish_results_update(anchor.as_ref(), height_before);
             return;
         }
+        if self.home_active() {
+            self.base_results = self.home_results();
+            self.clear_file_query();
+            self.finish_results_update(anchor.as_ref(), height_before);
+            return;
+        }
         let windows = commands::is_window_query(self.editor.text());
         let bang_wins = bang_beats_window_prefix(self.editor.text(), &self.config.bangs);
         self.base_results = if bang_wins {
@@ -2051,6 +2101,44 @@ impl Launcher {
         self.finish_results_update(anchor.as_ref(), height_before);
     }
 
+    fn home_results(&self) -> Vec<ResultItem> {
+        if self.home_all {
+            return self.apps.iter().map(|app| search::app_result(app, Vec::new())).collect();
+        }
+        use crate::dock::pins::{Pin, load, save, set};
+        let directory = util::data_dir();
+        let path = directory.join("start-pins.toml");
+        let mut pins = load(&path);
+        if !path.exists() && !self.apps.is_empty() {
+            // Existing dock pins are a useful initial selection; afterwards
+            // home pins are independent of the dock.
+            pins = load(&directory.join("dock-pins.toml"));
+            pins.retain(|pin| self.apps.iter().any(|app| app.id.eq_ignore_ascii_case(&pin.id)));
+            if pins.is_empty() {
+                for app in self.apps.iter().filter(|app| {
+                    ["edge", "explorer", "notepad", "calculator", "paint", "terminal", "chrome", "visual studio code", "settings", "steam", "chatgpt", "outlook"]
+                        .iter()
+                        .any(|name| app.name.to_lowercase().contains(*name)
+                            || app.aliases.iter().any(|alias| alias == *name))
+                }).take(18) {
+                    set(&mut pins, Pin { id: app.id.clone(), name: app.name.clone(), path: app.path.clone() }, true);
+                }
+                if pins.is_empty() {
+                    for app in self.apps.iter().take(12) {
+                        set(&mut pins, Pin { id: app.id.clone(), name: app.name.clone(), path: app.path.clone() }, true);
+                    }
+                }
+            }
+            if let Err(error) = save(&path, &pins) {
+                eprintln!("could not initialize start menu pins: {error}");
+            }
+        }
+        pins.iter()
+            .filter_map(|pin| self.apps.iter().find(|app| app.id.eq_ignore_ascii_case(&pin.id)))
+            .map(|app| search::app_result(app, Vec::new()))
+            .collect()
+    }
+
     fn clear_file_query(&mut self) {
         if self.file_query.take().is_some() {
             self.file_search.cancel();
@@ -2071,7 +2159,7 @@ impl Launcher {
         let selected = result_selection(&self.results, anchor, self.selected);
         self.set_selection(selected);
         self.fit_selection();
-        if self.window_h() != height_before {
+        if self.window_h() != height_before || (self.config.start_menu && self.visible && !capture::active()) {
             self.apply_size();
         }
         self.invalidate();
@@ -2088,7 +2176,7 @@ impl Launcher {
         self.results.extend(before.iter().cloned());
         self.results.extend(files.cloned());
         self.results.extend(after.iter().cloned());
-        if self.scope.is_none() {
+        if self.scope.is_none() && !self.home_active() {
             group_by_section(&mut self.results);
         }
         capture::limit_rows(&mut self.results);
@@ -2161,6 +2249,10 @@ impl Launcher {
     }
 
     fn fit_selection(&mut self) {
+        if self.home_active() {
+            self.scroll = self.home_grid().fit_scroll(self.selected, self.scroll);
+            return;
+        }
         self.scroll = self.scroll.min(self.selected);
         // Headers take room too, so how many rows fit depends on the scroll.
         while self.scroll < self.selected && self.selected >= self.scroll + self.visible_rows() {
@@ -2207,6 +2299,25 @@ impl Launcher {
                     self.update_dock_apps();
                 }
                 result
+            }
+            Action::StartPin { id, name, path, pinned } => {
+                let file = util::data_dir().join("start-pins.toml");
+                let mut pins = crate::dock::pins::load(&file);
+                crate::dock::pins::set(
+                    &mut pins,
+                    crate::dock::pins::Pin {
+                        id: id.clone(),
+                        name: name.clone(),
+                        path: path.clone(),
+                    },
+                    *pinned,
+                );
+                if let Err(error) = crate::dock::pins::save(&file, &pins) {
+                    tray::notify(self.hwnd, "无法保存首页固定项", &error.to_string(), true);
+                    return;
+                }
+                self.leave_scope();
+                return;
             }
             Action::DockPin { id, name, path, pinned } => {
                 let file = util::data_dir().join("dock-pins.toml");
@@ -2436,6 +2547,13 @@ impl Launcher {
             }
             None => {
                 let mut actions = item.actions();
+                if self.config.start_menu {
+                    let pins = crate::dock::pins::load(&util::data_dir().join("start-pins.toml"));
+                    let pinned = matches!(&item.action, Action::Launch { id, .. } if pins.iter().any(|pin| pin.id.eq_ignore_ascii_case(id)));
+                    if let Some(action) = item.start_action(pinned) {
+                        actions.push(action);
+                    }
+                }
                 let pins = crate::dock::pins::load(&util::data_dir().join("dock-pins.toml"));
                 let pinned = matches!(&item.action, Action::Launch { id, .. } if pins.iter().any(|pin| pin.id.eq_ignore_ascii_case(id)));
                 if let Some(action) = item.dock_action(pinned) {
@@ -2930,14 +3048,19 @@ impl Launcher {
             window.key(vk);
             return true;
         }
-        let page = self.list_rows() as isize;
+        let page = if self.home_active() { self.home_grid().rows } else { self.list_rows() } as isize;
         let mut edited = false;
         match vk {
             VK_ESCAPE => {
                 if self.preview_shape.is_some() {
                     self.leave_preview(true);
                 } else if !self.leave_scope() {
-                    self.hide();
+                    if self.home_quick && self.config.start_menu && self.surface.is_none() && self.editor.text().is_empty() {
+                        self.home_quick = false;
+                        self.update_results();
+                    } else {
+                        self.hide();
+                    }
                 }
                 return true;
             }
@@ -2953,7 +3076,9 @@ impl Launcher {
             VK_TAB => self.enter_scope(),
             VK_PRIOR => self.move_on_screen(-page, false),
             VK_NEXT => self.move_on_screen(page, false),
+            VK_LEFT if self.home_active() => self.move_selection(-1, true),
             VK_LEFT => self.editor.left(ctrl, shift),
+            VK_RIGHT if self.home_active() => self.move_selection(1, true),
             VK_RIGHT => self.editor.right(ctrl, shift),
             VK_HOME => self.editor.home(shift),
             VK_END => self.editor.end(shift),
@@ -3037,16 +3162,33 @@ impl Launcher {
         }
     }
 
-    fn row_at(&self, y: i32) -> Option<usize> {
+    fn home_hit(&self, x: i32, y: i32) -> Option<home::Hit> {
+        let scale = 96.0 / self.dpi as f32;
+        self.home_grid().hit(x as f32 * scale, y as f32 * scale, self.scroll, self.results.len())
+    }
+
+    fn row_at(&self, x: i32, y: i32) -> Option<usize> {
+        if self.home_active() {
+            return match self.home_hit(x, y) {
+                Some(home::Hit::App(index)) => Some(index),
+                _ => None,
+            };
+        }
         let y = y as f32 * 96.0 / self.dpi as f32;
         let sections = self.visible_sections();
-        layout::row_at(y, &sections, self.search_height(&sections), self.bottom()).map(|row| self.scroll + row)
+        layout::row_at(y, &sections, self.search_height(&sections), self.query_bottom()).map(|row| self.scroll + row)
     }
 
     /// Moves the selection by `delta` rows on screen. At the bottom of the
     /// screen the list runs upward, so up moves to the next result.
     fn move_on_screen(&mut self, delta: isize, wrap: bool) {
-        let delta = if self.bottom() { -delta } else { delta };
+        let delta = if self.home_active() {
+            delta * self.home_grid().columns as isize
+        } else if self.query_bottom() {
+            -delta
+        } else {
+            delta
+        };
         self.move_selection(delta, wrap);
     }
 
@@ -3085,7 +3227,7 @@ impl Launcher {
             }
             return;
         }
-        if let Some(row) = self.row_at(y) {
+        if let Some(row) = self.row_at(x, y) {
             self.selection_moved = true;
             if row != self.selected {
                 self.set_selection(row);
@@ -3104,7 +3246,26 @@ impl Launcher {
             self.on_surface_click(x, y);
             return;
         }
-        if let Some(row) = self.row_at(y)
+        if self.home_active() && pressed.is_none() {
+            match self.home_hit(x, y) {
+                Some(hit @ (home::Hit::Pinned | home::Hit::All)) => {
+                    self.home_all = hit == home::Hit::All;
+                    self.selected = 0;
+                    self.update_results();
+                }
+                Some(home::Hit::Quick) => {
+                    self.home_quick = true;
+                    self.update_results();
+                }
+                Some(home::Hit::Settings) => {
+                    self.hide();
+                    self.on_tray_command(tray::CMD_SETTINGS);
+                }
+                _ => {}
+            }
+            return;
+        }
+        if let Some(row) = self.row_at(x, y)
             && let (Some(item), Some(pressed)) = (self.results.get(row), pressed)
             && same_result(item, pressed)
         {
@@ -3159,7 +3320,7 @@ impl Launcher {
             .map(|_| ())
             .or(cover.as_ref().map(|_| ()))
             .map(|()| {
-                let height = if self.surface.is_some() {
+                let height = if self.surface.is_some() || self.home_active() {
                     self.window_h()
                 } else {
                     self.search_height(&sections)
@@ -3168,6 +3329,8 @@ impl Launcher {
             });
         let edge = self.dock_edge();
         let text = self.editor.text();
+        let home = self.home_active().then_some(self.home_all);
+        self.renderer.set_home(home);
         let frame = Frame {
             palette: &self.palette,
             width: self.launcher_width,
@@ -3200,7 +3363,7 @@ impl Launcher {
                 scroll: open.scroll,
                 view_h: self.view_height(),
             }),
-            bottom: self.bottom(),
+            bottom: self.query_bottom(),
             edge,
             opacity,
             dock_opacity,
@@ -3731,7 +3894,7 @@ impl Launcher {
         let scale = 96.0 / self.dpi as f32;
         let view_h = self.view_height();
         let height = layout::LIST_TOP + view_h + layout::LIST_PAD;
-        let (ox, oy) = crate::render::surface_origin(self.bottom(), height, view_h);
+        let (ox, oy) = crate::render::surface_origin(self.query_bottom(), height, view_h);
         let (x, y) = (x as f32 * scale, y as f32 * scale);
         if y < oy || y > oy + view_h {
             return None;
@@ -4336,12 +4499,12 @@ unsafe fn wndproc_inner(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) ->
         // Suppress the Windows beep for Alt shortcuts handled by the launcher.
         WM_SYSCHAR => return LRESULT(0),
         WM_RBUTTONUP => {
-            let (_, y) = mouse_pos(lparam);
+            let (x, y) = mouse_pos(lparam);
             with_launcher(|l| {
                 if l.visible
                     && l.surface.is_none()
                     && l.morph.is_none()
-                    && let Some(row) = l.row_at(y)
+                    && let Some(row) = l.row_at(x, y)
                     && row < l.results.len()
                 {
                     l.move_selection(row as isize - l.selected as isize, false);
@@ -4367,8 +4530,8 @@ unsafe fn wndproc_inner(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) ->
                     }
                 }
                 l.result_press = if l.visible && l.surface.is_none() {
-                    let (_, y) = l.content_point(point.0, point.1);
-                    l.row_at(y).and_then(|row| l.results.get(row)).map(|item| ResultPress {
+                    let (x, y) = l.content_point(point.0, point.1);
+                    l.row_at(x, y).and_then(|row| l.results.get(row)).map(|item| ResultPress {
                         point,
                         item: item.clone(),
                         drag: if l.morph.is_none() {

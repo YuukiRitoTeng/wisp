@@ -153,8 +153,8 @@ fn validate_edit(key: &str, value: &Value) -> Result<(), String> {
                 crate::hotkey::parse(spec)?;
             }
         }
-        "win_key" | "win_number_keys" if !value.is_bool() => return Err(format!("{key} must be true or false.")),
-        "win_key" | "win_number_keys" => {}
+        "win_key" | "win_number_keys" | "start_menu" if !value.is_bool() => return Err(format!("{key} must be true or false.")),
+        "win_key" | "win_number_keys" | "start_menu" => {}
         "search_url" => validate_url(value.as_str().ok_or("Search URL must be text.")?)?,
         "max_results" if !value.as_integer().is_some_and(|value| (1..=20).contains(&value)) => {
             return Err("Choose between 1 and 20 results.".into());
@@ -344,7 +344,8 @@ dock_apps = [\"old.app\"]
         assert!(config.show_recent && config.file_search);
         assert_eq!(config.file_search_exclude.len(), 14);
         assert_eq!(config.position, Position::Bottom);
-        assert!(config.dock && config.dock_autohide && config.hide_taskbar);
+        assert!(!config.dock && config.dock_autohide && !config.hide_taskbar);
+        assert!(config.start_menu && config.win_key);
         assert!(config.dock_search_button);
         assert_eq!(config.dock_icon_size, 32);
         // A config from Wisp 0.3 has no dock keys and keeps the taskbar, as in the launcher.

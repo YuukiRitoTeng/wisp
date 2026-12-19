@@ -134,6 +134,7 @@ pub struct Config {
     pub clock_zones: Vec<String>,
     pub hotkey: String,
     pub win_key: bool,
+    pub start_menu: bool,
     pub win_number_keys: bool,
     pub max_results: usize,
     pub theme: Theme,
@@ -317,7 +318,38 @@ impl Config {
     pub fn adopt_defaults() -> Result<(), String> {
         let (path, data) = (Self::path(), util::data_dir());
         Self::adopt_previews_at(&path, &data.join(PREVIEWS_MARKER))?;
-        Self::adopt_transparency_at(&path, &data.join(TRANSPARENCY_MARKER))
+        Self::adopt_transparency_at(&path, &data.join(TRANSPARENCY_MARKER))?;
+        Self::adopt_start_menu_at(&path)
+    }
+
+    /// Upgrade only the previous complete default dock configuration. Other
+    /// explicit taskbar, shortcut and appearance choices remain untouched.
+    fn adopt_start_menu_at(path: &std::path::Path) -> Result<(), String> {
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error.to_string()),
+        };
+        Self::parse(&text)?;
+        let mut doc: toml_edit::DocumentMut =
+            text.parse().map_err(|error: toml_edit::TomlError| error.to_string())?;
+        if doc.contains_key("start_menu") {
+            return Ok(());
+        }
+        let old_defaults = doc.get("dock").and_then(toml_edit::Item::as_bool) == Some(true)
+            && doc.get("hide_taskbar").and_then(toml_edit::Item::as_bool) == Some(true)
+            && doc.get("win_key").and_then(toml_edit::Item::as_bool) == Some(false)
+            && doc.get("hotkey").and_then(toml_edit::Item::as_str) == Some("Alt+Space");
+        if old_defaults {
+            for (key, value) in [("dock", false), ("hide_taskbar", false), ("win_key", true)] {
+                write::replace(&mut doc, key, value.into());
+            }
+            if doc.get("transparency").and_then(toml_edit::Item::as_integer) == Some(70) {
+                write::replace(&mut doc, "transparency", 83.into());
+            }
+        }
+        write::replace(&mut doc, "start_menu", true.into());
+        write::save(path, &doc)
     }
 
     fn adopt_previews_at(path: &std::path::Path, marker: &std::path::Path) -> Result<(), String> {
@@ -654,7 +686,8 @@ window_list = \"multiple\" # titles
         assert_eq!(config.position, Position::Center);
         // A new config has them all.
         let default = Config::default();
-        assert!(default.dock && default.hide_taskbar);
+        assert!(!default.dock && !default.hide_taskbar);
+        assert!(default.start_menu && default.win_key);
         assert_eq!(default.dock_icon_size, 32);
         assert_eq!(default.dock_tint(), None);
         assert_eq!(config.dock_color, "");
@@ -663,10 +696,32 @@ window_list = \"multiple\" # titles
     }
 
     #[test]
-    fn win_key_is_opt_in_and_requires_a_boolean() {
-        assert!(!Config::default().win_key);
+    fn win_key_default_and_requires_a_boolean() {
+        assert!(Config::default().win_key);
         assert!(Config::parse("win_key = true").unwrap().win_key);
         assert!(Config::parse("win_key = 'true'").is_err());
+    }
+
+    #[test]
+    fn start_menu_adopts_only_the_old_default_configuration_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(
+            &path,
+            "dock = true\nhide_taskbar = true\nwin_key = false\nhotkey = 'Alt+Space'\ntransparency = 70\n",
+        ).unwrap();
+        Config::adopt_start_menu_at(&path).unwrap();
+        let config = Config::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(config.start_menu && config.win_key && !config.dock && !config.hide_taskbar);
+        assert_eq!(config.transparency, 83);
+        let custom = "dock = true\nhide_taskbar = true\nwin_key = false\nhotkey = 'Ctrl+Space'\n";
+        std::fs::write(&path, custom).unwrap();
+        Config::adopt_start_menu_at(&path).unwrap();
+        let config = Config::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert!(config.dock && config.hide_taskbar && !config.win_key);
+        std::fs::write(&path, format!("{custom}start_menu = false\n")).unwrap();
+        Config::adopt_start_menu_at(&path).unwrap();
+        assert!(!Config::parse(&std::fs::read_to_string(&path).unwrap()).unwrap().start_menu);
     }
 
     #[test]

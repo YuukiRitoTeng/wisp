@@ -6,7 +6,10 @@ hotkey = "Alt+Space"
 
 # Tap the Windows key alone to open Wisp instead of Start. Replaces hotkey
 # while on.
-win_key = false
+win_key = true
+
+# Open the visual application home instead of the legacy search-only window.
+start_menu = true
 
 # Use Win+1 through Win+0 for dock apps. Add Shift to start a new instance.
 win_number_keys = true
@@ -57,10 +60,10 @@ check_for_updates = true
 
 # Hide the Windows taskbar while Wisp runs. The taskbar comes back when Wisp
 # quits.
-hide_taskbar = true
+hide_taskbar = false
 
 # Show the dock: running apps, notification icons, status and the clock.
-dock = true
+dock = false
 
 # Hide the dock until the pointer touches its screen edge. With false, the
 # dock stays on the main screen and windows stop clear of it while the taskbar
@@ -123,4 +126,4 @@ highlight_color = ""
 
 # How much of the Acrylic or Mica backdrop shows through the launcher, Now and
 # the dock, from 0 (opaque) to 100 (only the blur). Solid ignores it.
-transparency = 70
+transparency = 83
