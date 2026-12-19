@@ -51,24 +51,24 @@ impl Kind {
     /// The title above the results of `section`.
     pub fn section_title(section: u8) -> &'static str {
         match section {
-            1 => "Apps",
-            2 => "Commands",
-            3 => "Files and folders",
-            4 => "Calculator",
-            5 => "Links",
-            6 => "Run",
-            _ => "Web",
+            1 => "应用",
+            2 => "命令",
+            3 => "文件与文件夹",
+            4 => "计算器",
+            5 => "链接",
+            6 => "运行",
+            _ => "网页",
         }
     }
 
     /// Enter action shown beside the selected result.
     pub fn verb(self) -> &'static str {
         match self {
-            Kind::App | Kind::File | Kind::Folder | Kind::Url => "Open",
-            Kind::Calc => "Copy",
-            Kind::Shell => "Run",
-            Kind::Web | Kind::Bang => "Search",
-            Kind::Command => "Run",
+            Kind::App | Kind::File | Kind::Folder | Kind::Url => "打开",
+            Kind::Calc => "复制",
+            Kind::Shell => "运行",
+            Kind::Web | Kind::Bang => "搜索",
+            Kind::Command => "运行",
         }
     }
 }
@@ -115,9 +115,9 @@ impl Drill {
     /// The list's name, shown before the query while it is open.
     pub fn title(self) -> &'static str {
         match self {
-            Drill::WifiNetworks => "Networks",
-            Drill::BluetoothDevices => "Devices",
-            Drill::AudioOutputs => "Output devices",
+            Drill::WifiNetworks => "网络",
+            Drill::BluetoothDevices => "设备",
+            Drill::AudioOutputs => "输出设备",
         }
     }
 
@@ -194,43 +194,43 @@ impl ResultItem {
         let item = |title: &str, action: Action| ResultItem::new(self.kind, title, self.title.clone(), action);
         match &self.action {
             Action::Launch { id, path, .. } => {
-                actions.push(item("Open", self.action.clone()).glyph("\u{E8A7}").verb("Open"));
+                actions.push(item("打开", self.action.clone()).glyph("\u{E8A7}").verb("打开"));
                 let admin = Action::Launch {
                     id: id.clone(),
                     path: path.clone(),
                     admin: true,
                 };
-                actions.push(item("Run as administrator", admin).glyph("\u{E7EF}").verb("Run"));
+                actions.push(item("以管理员身份运行", admin).glyph("\u{E7EF}").verb("运行"));
             }
             Action::Shell { command, .. } if !command.is_empty() => {
-                actions.push(item("Run", self.action.clone()).glyph("\u{E756}").verb("Run"));
+                actions.push(item("运行", self.action.clone()).glyph("\u{E756}").verb("运行"));
                 let admin = Action::Shell {
                     command: command.clone(),
                     admin: true,
                 };
-                actions.push(item("Run as administrator", admin).glyph("\u{E7EF}").verb("Run"));
+                actions.push(item("以管理员身份运行", admin).glyph("\u{E7EF}").verb("运行"));
             }
             Action::Command(Command::FocusWindow(hwnd)) => {
-                actions.push(item("Switch to", self.action.clone()).glyph("\u{E8A7}").verb("Switch"));
+                actions.push(item("切换到", self.action.clone()).glyph("\u{E8A7}").verb("切换"));
                 let close = Action::Command(Command::CloseWindow(*hwnd));
                 actions.push(
-                    item("Close window", close)
+                    item("关闭窗口", close)
                         .glyph(crate::commands::glyph::CLOSE)
-                        .verb("Close"),
+                        .verb("关闭"),
                 );
             }
             Action::Open(_) if self.path().is_some() => {
-                actions.push(item("Open", self.action.clone()).glyph("\u{E8A7}").verb("Open"));
+                actions.push(item("打开", self.action.clone()).glyph("\u{E8A7}").verb("打开"));
             }
             _ => {}
         }
         if let Some(path) = self.path() {
             let reveal = Action::Reveal(path.into());
-            actions.push(item("Open file location", reveal).glyph("\u{E838}").verb("Open"));
+            actions.push(item("打开文件位置", reveal).glyph("\u{E838}").verb("打开"));
             actions.push(
-                item("Copy path", Action::Copy(path.into()))
+                item("复制路径", Action::Copy(path.into()))
                     .glyph("\u{E8C8}")
-                    .verb("Copy"),
+                    .verb("复制"),
             );
         }
         actions
@@ -244,7 +244,7 @@ impl ResultItem {
         Some(
             ResultItem::new(
                 Kind::App,
-                if pinned { "Unpin from dock" } else { "Pin to dock" },
+                if pinned { "从程序坞取消固定" } else { "固定到程序坞" },
                 self.title.clone(),
                 Action::DockPin {
                     id: id.clone(),
@@ -254,11 +254,11 @@ impl ResultItem {
                 },
             )
             .glyph("\u{E718}")
-            .verb(if pinned { "Unpin" } else { "Pin" }),
+            .verb(if pinned { "取消固定" } else { "固定" }),
         )
     }
 
-    /// Filesystem path of the result, for "Show in File Explorer" and "Copy path".
+    /// Filesystem path of the result, for "Show in File Explorer" and "复制路径".
     pub fn path(&self) -> Option<&str> {
         match (&self.kind, &self.action) {
             (Kind::App, Action::Launch { path, .. }) => path.as_deref(),
@@ -411,7 +411,7 @@ impl Searcher {
             results.push(ResultItem::new(
                 Kind::Shell,
                 if command.is_empty() {
-                    "Type a command to run"
+                    "输入要运行的命令"
                 } else {
                     command
                 },
@@ -472,7 +472,7 @@ impl Searcher {
             results.push(ResultItem::new(
                 Kind::Url,
                 url.clone(),
-                "Open in browser",
+                "在浏览器中打开",
                 Action::Open(url),
             ));
         }
@@ -544,8 +544,8 @@ impl Searcher {
         results.extend(suggested);
         results.push(ResultItem::new(
             Kind::Web,
-            format!("Search the web for \u{201C}{query}\u{201D}"),
-            host(&config.search_url).unwrap_or("Web search"),
+            format!("在网上搜索「{query}」"),
+            host(&config.search_url).unwrap_or("网页搜索"),
             Action::Open(config.search_url.replace("{query}", &url_encode(query))),
         ));
         results
@@ -645,11 +645,11 @@ fn bang_result(bang: &Bang, trigger: &str, query: &str, search_url: &str) -> Res
     let site = if bang.searches_the_web() { None } else { host(&url) };
     let place = format!("!{trigger} \u{00B7} {}", site.unwrap_or(&bang.d));
     if query.is_empty() {
-        ResultItem::new(Kind::Bang, format!("Open {}", bang.name()), place, Action::Open(url)).verb("Open")
+        ResultItem::new(Kind::Bang, format!("打开 {}", bang.name()), place, Action::Open(url)).verb("打开")
     } else {
         ResultItem::new(
             Kind::Bang,
-            format!("Search {} for \u{201C}{query}\u{201D}", bang.name()),
+            format!("在 {} 中搜索「{query}」", bang.name()),
             place,
             Action::Open(url),
         )
@@ -1233,7 +1233,7 @@ mod tests {
             let results = searcher.search(query, &apps, &h, &c);
             assert_eq!(results.len(), 1, "{query}");
             assert_eq!(results[0].kind, Kind::Bang);
-            assert_eq!(results[0].title, "Search YouTube for \u{201C}cats\u{201D}");
+            assert_eq!(results[0].title, "在 YouTube 中搜索「cats」");
             assert_eq!(results[0].subtitle, "!yt \u{00B7} www.youtube.com");
             assert_eq!(
                 results[0].action,
@@ -1243,10 +1243,10 @@ mod tests {
         }
         // A bang alone opens the site, and lists the bangs that start with it.
         let results = searcher.search("!g", &[], &h, &c);
-        assert_eq!(results[0].title, "Open Google");
-        assert_eq!(results[0].enter_label(), "Open");
+        assert_eq!(results[0].title, "打开 Google");
+        assert_eq!(results[0].enter_label(), "打开");
         assert_eq!(results[0].action, Action::Open("https://www.google.com/".into()));
-        assert!(results.len() > 1 && results[1..].iter().all(|r| r.title != "Open Google"));
+        assert!(results.len() > 1 && results[1..].iter().all(|r| r.title != "打开 Google"));
         // Yahoo owns the exact trigger, with YouTube first among suggestions.
         let config = Config {
             max_results: 2,
@@ -1255,18 +1255,18 @@ mod tests {
         let results = searcher.search("!y", &[], &h, &config);
         assert_eq!(
             results.iter().map(|r| r.title.as_str()).collect::<Vec<_>>(),
-            ["Open Yahoo!", "Open YouTube"]
+            ["打开 Yahoo!", "打开 YouTube"]
         );
         // While a trigger is typed, matching bangs show.
         let results = searcher.search("!gm", &[], &h, &c);
-        assert!(results.iter().any(|r| r.title == "Open Google Maps"));
+        assert!(results.iter().any(|r| r.title == "打开 Google Maps"));
         // A bang still being typed only suggests, below the usual results,
         // and keeps the file search.
         // `!gith` is still the matcher's "not gith" for apps, as before bangs.
         let results = searcher.search("!gith", &[app("GitHub Desktop"), app("Notepad")], &h, &c);
         let titles: Vec<&str> = results.iter().map(|r| r.title.as_str()).collect();
         assert_eq!(titles.first(), Some(&"Notepad"), "{titles:?}");
-        assert!(titles.contains(&"Open GitHub"), "{titles:?}");
+        assert!(titles.contains(&"打开 GitHub"), "{titles:?}");
         assert_eq!(results.last().unwrap().kind, Kind::Web);
         assert_eq!(FileScope::of("!gith", &results, &[]), FileScope::Mixed("!gith"));
         // An unknown bang keeps the matcher's "not" and the web search.
@@ -1321,7 +1321,7 @@ mod dock_action_tests {
                 ..
             }
         ));
-        assert_eq!(app.dock_action(true).unwrap().title, "Unpin from dock");
+        assert_eq!(app.dock_action(true).unwrap().title, "从程序坞取消固定");
         assert!(
             ResultItem::new(Kind::File, "File", "", Action::Open("file".into()))
                 .dock_action(false)

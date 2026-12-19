@@ -633,7 +633,7 @@ pub fn dispatch(args: &[String]) -> Result<bool, String> {
     match first {
         Launch::Run => return paths.run_in_place(started),
         Launch::OpenInstalled => return check_installed(&paths).map(|()| true),
-        Launch::IgnoreUninstall => return Err("Run uninstall from the installed copy of Wisp.".into()),
+        Launch::IgnoreUninstall => return Err("请从已安装的 Wisp 中启动卸载。".into()),
         Launch::OfferInstall => match confirm_install(&paths)? {
             Choice::Install => intent = Intent::Install,
             Choice::Portable => {
@@ -659,7 +659,7 @@ pub fn dispatch(args: &[String]) -> Result<bool, String> {
     }
     // Someone who answered the question still gets a Wisp if installing fails.
     let accepted = first == Launch::OfferInstall;
-    let busy = "Another install or update is running. Try again when it is done.";
+    let busy = "另一个安装或更新正在运行，请等待完成后重试。";
     let Some(lock) = paths.lock(if first == Launch::Repair { 0 } else { LOCK_WAIT_MS }) else {
         // Another install or update is at work and will finish the job.
         return match first {
@@ -700,7 +700,7 @@ pub fn dispatch(args: &[String]) -> Result<bool, String> {
             check_installed(&paths)?;
         }
         Launch::Uninstall => uninstall_copy(&paths, remove_settings)?,
-        Launch::IgnoreUninstall => return Err("Run uninstall from the installed copy of Wisp.".into()),
+        Launch::IgnoreUninstall => return Err("请从已安装的 Wisp 中启动卸载。".into()),
     }
     Ok(true)
 }
@@ -780,7 +780,7 @@ fn quit(exe: Option<&Path>) -> Result<Option<PathBuf>, String> {
         PostMessageW(Some(hwnd), crate::messages::WM_APP_QUIT, WPARAM(0), LPARAM(0))
             .map_err(|e| format!("Cannot ask {} to quit: {e}", path.display()))?;
         if WaitForSingleObject(*process, 10_000) != WAIT_OBJECT_0 {
-            return Err("Wisp is still running. Quit Wisp and try again.".into());
+            return Err("Wisp 仍在运行，请退出后重试。".into());
         }
     }
     Ok(Some(path))
@@ -803,7 +803,7 @@ fn check_installed(paths: &Locations) -> Result<(), String> {
             return Ok(false);
         };
         if !same_path(&path, &paths.exe) {
-            return Err("Wisp is running from another folder. Quit that copy and try again.".into());
+            return Err("另一个文件夹中的 Wisp 正在运行，请退出后重试。".into());
         }
         unsafe {
             PostMessageW(
@@ -942,10 +942,10 @@ fn confirm_install(paths: &Locations) -> Result<Choice, String> {
         test_install_choice()
     } else {
         dialog(
-            w!("Install Wisp"),
-            w!("Wisp installs for your account. No admin rights needed."),
-            w!("Install"),
-            w!("Use without installing"),
+            w!("安装 Wisp"),
+            w!("Wisp 仅为当前账户安装，无需管理员权限。"),
+            w!("安装"),
+            w!("免安装运行"),
             PCWSTR::null(),
         )?
         .0
@@ -972,11 +972,11 @@ fn confirm_uninstall(paths: &Locations) -> Result<Option<bool>, String> {
         return Ok(test_accepts());
     }
     let (selected, checked) = dialog(
-        w!("Uninstall Wisp"),
+        w!("卸载 Wisp"),
         PCWSTR::null(),
-        w!("Uninstall"),
+        w!("卸载"),
         PCWSTR::null(),
-        w!("Also remove my Wisp settings"),
+        w!("同时删除 Wisp 设置"),
     )?;
     Ok((selected == CONFIRM).then_some(checked))
 }

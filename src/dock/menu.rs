@@ -120,13 +120,13 @@ impl AppMenu {
                     && let Err(error) = ending.end()
                 {
                     let hint = if error.denied {
-                        " It may be running as another user or protected by Windows. Task Manager can end it."
+                        " 该进程可能由其他用户运行或受 Windows 保护，可尝试使用任务管理器。"
                     } else {
                         ""
                     };
                     crate::tray::notify(
                         owner,
-                        &format!("Could not end {}", app.name),
+                        &format!("无法结束 {}", app.name),
                         &format!("{}{hint}", error.message),
                         true,
                     );
@@ -153,8 +153,8 @@ pub(super) fn chevron_track(hwnd: HWND, owner: HWND) {
         let Ok(menu) = CreatePopupMenu() else {
             return;
         };
-        let _ = AppendMenuW(menu, MF_STRING, 1, w!("Show taskbar"));
-        let _ = AppendMenuW(menu, MF_STRING, 2, w!("Taskbar settings"));
+        let _ = AppendMenuW(menu, MF_STRING, 1, w!("显示任务栏"));
+        let _ = AppendMenuW(menu, MF_STRING, 2, w!("任务栏设置"));
         let command = track_popup(hwnd, menu, cursor_pos().unwrap_or_default(), TPM_RIGHTBUTTON);
         match command {
             1 => {
@@ -307,37 +307,37 @@ impl State {
                     return None;
                 }
                 let pin = if pinned {
-                    w!("Unpin from dock")
+                    w!("取消固定到程序坞")
                 } else {
-                    w!("Pin to dock")
+                    w!("固定到程序坞")
                 };
                 let _ = AppendMenuW(menu, MF_STRING, MENU_PIN, pin);
                 if can_minimize {
                     let minimize = if windows.len() > 1 {
-                        w!("Minimize all windows")
+                        w!("最小化所有窗口")
                     } else {
-                        w!("Minimize window")
+                        w!("最小化窗口")
                     };
                     let _ = AppendMenuW(menu, MF_STRING, MENU_MINIMIZE, minimize);
                 }
                 if !windows.is_empty() {
                     let close = if windows.len() > 1 {
-                        w!("Close all windows")
+                        w!("关闭所有窗口")
                     } else {
-                        w!("Close window")
+                        w!("关闭窗口")
                     };
                     let _ = AppendMenuW(menu, MF_STRING, MENU_CLOSE, close);
                 }
                 if ending.is_some() {
-                    let _ = AppendMenuW(menu, MF_STRING, MENU_END_TASK, w!("End task"));
+                    let _ = AppendMenuW(menu, MF_STRING, MENU_END_TASK, w!("结束任务"));
                 }
-                let _ = AppendMenuW(submenu, MF_STRING, MENU_NEW_WINDOW, w!("New window"));
+                let _ = AppendMenuW(submenu, MF_STRING, MENU_NEW_WINDOW, w!("新建窗口"));
                 if elevatable {
-                    let _ = AppendMenuW(submenu, MF_STRING, MENU_ADMIN, w!("Run as administrator"));
+                    let _ = AppendMenuW(submenu, MF_STRING, MENU_ADMIN, w!("以管理员身份运行"));
                 }
                 if location.is_some() {
-                    let _ = AppendMenuW(submenu, MF_STRING, MENU_LOCATION, w!("Open file location"));
-                    let _ = AppendMenuW(submenu, MF_STRING, MENU_PROPERTIES, w!("Properties"));
+                    let _ = AppendMenuW(submenu, MF_STRING, MENU_LOCATION, w!("打开文件位置"));
+                    let _ = AppendMenuW(submenu, MF_STRING, MENU_PROPERTIES, w!("属性"));
                 }
                 let new_window = self.launch(&app, false);
                 let admin = self.launch(&app, true);

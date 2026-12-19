@@ -81,7 +81,7 @@ impl State {
                 self.status.tooltip_for(&self.radios, &self.status_items(part)),
                 self.part_rect(part),
             ),
-            Some(tray::Tip::Chevron) => ("Show hidden icons".to_string(), self.part_rect(logic::Part::Chevron)),
+            Some(tray::Tip::Chevron) => ("显示隐藏图标".to_string(), self.part_rect(logic::Part::Chevron)),
             Some(tray::Tip::Clock) => return,
             Some(tray::Tip::Inline(i)) => (
                 self.inline

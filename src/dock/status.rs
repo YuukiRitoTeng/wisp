@@ -170,33 +170,33 @@ pub struct Radios {
 impl Status {
     pub fn tooltip_for(&self, radios: &Radios, items: &[StatusItem]) -> String {
         let volume = match self.volume {
-            Some(v) if v.muted => "Muted".into(),
-            Some(v) => format!("Volume {}%", v.percent),
-            None => "No audio device".into(),
+            Some(v) if v.muted => "已静音".into(),
+            Some(v) => format!("音量 {}%", v.percent),
+            None => "无音频设备".into(),
         };
         let battery = match self.battery {
-            Some(b) => format!("Battery {}%{}", b.percent, if b.charging { ", charging" } else { "" }),
-            None => "No battery".into(),
+            Some(b) => format!("电量 {}%{}", b.percent, if b.charging { "，充电中" } else { "" }),
+            None => "无电池".into(),
         };
         let wifi = match &radios.wifi {
-            _ if radios.wired => "Ethernet".into(),
-            Some(w) if !w.on => "Wi-Fi off".into(),
+            _ if radios.wired => "以太网".into(),
+            Some(w) if !w.on => "Wi-Fi 已关闭".into(),
             Some(w) => w
                 .network
                 .as_ref()
-                .map_or_else(|| "Wi-Fi on, not connected".into(), |n| format!("Wi-Fi: {n}")),
-            None if !radios.read => "Wi-Fi: checking".into(),
-            None => "No Wi-Fi".into(),
+                .map_or_else(|| "Wi-Fi 已开启，未连接".into(), |n| format!("Wi-Fi: {n}")),
+            None if !radios.read => "Wi-Fi：检查中".into(),
+            None => "无 Wi-Fi".into(),
         };
         let bluetooth = match &radios.bluetooth {
-            Some(b) if !b.on => "Bluetooth off".into(),
+            Some(b) if !b.on => "蓝牙已关闭".into(),
             Some(b) => match b.connected.first() {
-                Some(name) if b.connected.len() > 1 => format!("Bluetooth: {name} (+{})", b.connected.len() - 1),
-                Some(name) => format!("Bluetooth: {name}"),
-                None => "Bluetooth on".into(),
+                Some(name) if b.connected.len() > 1 => format!("蓝牙：{name} (+{})", b.connected.len() - 1),
+                Some(name) => format!("蓝牙：{name}"),
+                None => "蓝牙已开启".into(),
             },
-            None if !radios.read => "Bluetooth: checking".into(),
-            None => "No Bluetooth".into(),
+            None if !radios.read => "蓝牙：检查中".into(),
+            None => "无蓝牙".into(),
         };
         let lines = [volume, battery, wifi, bluetooth];
         items
@@ -342,7 +342,7 @@ mod tests {
                 wifi,
                 ..Default::default()
             };
-            assert_eq!(Status::default().tooltip_for(&radios, &[StatusItem::Wifi]), "Ethernet");
+            assert_eq!(Status::default().tooltip_for(&radios, &[StatusItem::Wifi]), "以太网");
         }
     }
 
@@ -404,12 +404,12 @@ mod tests {
         assert!(
             status
                 .tooltip_for(&radios, &STATUS_ITEMS)
-                .ends_with("Wi-Fi: checking\nBluetooth: checking")
+                .ends_with("Wi-Fi：检查中\n蓝牙：检查中")
         );
         radios.read = true;
         assert_eq!(
             status.tooltip_for(&radios, &STATUS_ITEMS),
-            "No audio device\nNo battery\nNo Wi-Fi\nNo Bluetooth"
+            "无音频设备\n无电池\n无 Wi-Fi\n无蓝牙"
         );
         status.volume = Some(Volume {
             percent: 42,
@@ -430,26 +430,26 @@ mod tests {
         });
         assert_eq!(
             status.tooltip_for(&radios, &STATUS_ITEMS),
-            "Volume 42%\nBattery 80%, charging\nWi-Fi: Office\nBluetooth: Headphones (+1)"
+            "音量 42%\n电量 80%，充电中\nWi-Fi: Office\n蓝牙：Headphones (+1)"
         );
         status.volume.as_mut().unwrap().muted = true;
         radios.wifi.as_mut().unwrap().network = None;
         radios.bluetooth.as_mut().unwrap().connected.clear();
         assert_eq!(
             status.tooltip_for(&radios, &STATUS_ITEMS),
-            "Muted\nBattery 80%, charging\nWi-Fi on, not connected\nBluetooth on"
+            "已静音\n电量 80%，充电中\nWi-Fi 已开启，未连接\n蓝牙已开启"
         );
         radios.wifi.as_mut().unwrap().on = false;
         radios.bluetooth.as_mut().unwrap().on = false;
         assert!(
             status
                 .tooltip_for(&radios, &STATUS_ITEMS)
-                .ends_with("Wi-Fi off\nBluetooth off")
+                .ends_with("Wi-Fi 已关闭\n蓝牙已关闭")
         );
-        assert_eq!(status.tooltip_for(&radios, &[StatusItem::Bluetooth]), "Bluetooth off");
+        assert_eq!(status.tooltip_for(&radios, &[StatusItem::Bluetooth]), "蓝牙已关闭");
         assert_eq!(
             status.tooltip_for(&radios, &[StatusItem::Battery, StatusItem::Wifi]),
-            "Battery 80%, charging\nWi-Fi off"
+            "电量 80%，充电中\nWi-Fi 已关闭"
         );
         assert!(status.tooltip_for(&radios, &[]).is_empty());
     }

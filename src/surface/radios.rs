@@ -204,7 +204,7 @@ impl Panel {
                 on: false,
                 networks: None,
                 devices: Vec::new(),
-                result: Err("Windows could not read the radio.".into()),
+                result: Err("Windows 无法读取无线设备。".into()),
                 more: false,
             };
             if initialized {
@@ -223,7 +223,7 @@ impl Panel {
                             } else {
                                 RadioKind::Bluetooth
                             },
-                            if wifi_view { "Wi-Fi" } else { "Bluetooth" },
+                            if wifi_view { "Wi-Fi" } else { "蓝牙" },
                             on,
                             access,
                         )
@@ -290,7 +290,7 @@ impl Panel {
         });
         if spawn.is_err() {
             self.pending = None;
-            self.error = Some("Could not start the radio worker.".into());
+            self.error = Some("无法启动无线设备线程。".into());
             self.phase = Phase::Idle;
             self.fail_power();
         }
@@ -307,8 +307,8 @@ impl Panel {
             Ok(reading) => reading,
             Err(mpsc::TryRecvError::Empty) => {
                 if self.last.is_some_and(|t| t.elapsed() > Duration::from_secs(30)) {
-                    self.error = Some("Windows did not respond. Reopen this view to retry.".into());
-                    self.phase.finish(Some("Windows did not respond in time."));
+                    self.error = Some("Windows 未响应。请重新打开此面板重试。".into());
+                    self.phase.finish(Some("Windows 响应超时。"));
                     if self.power.is_some() {
                         self.on = self.confirmed_on;
                     }
@@ -318,7 +318,7 @@ impl Panel {
             Err(_) => {
                 self.pending = None;
                 self.phase = Phase::Idle;
-                self.error = Some("Radio worker stopped. Try again.".into());
+                self.error = Some("无线设备线程已停止，请重试。".into());
                 self.fail_power();
                 return;
             }
@@ -361,18 +361,18 @@ impl Panel {
     }
     pub fn widgets(&self, filter: &str) -> Vec<Widget> {
         let wifi_view = self.wifi == Some(true);
-        let title = if wifi_view { "Wi-Fi" } else { "Bluetooth" };
+        let title = if wifi_view { "Wi-Fi" } else { "蓝牙" };
         let glyph = if wifi_view { glyph::WIFI } else { glyph::BLUETOOTH };
         let mut widgets = vec![Widget::new(
             title,
             if self.power.is_some() {
-                "Changing\u{2026}"
+                "正在更改…"
             } else if !self.read {
-                "Checking…"
+                "检查中…"
             } else if self.on {
                 "On"
             } else {
-                "Off"
+                "关闭"
             },
             glyph,
             Input::Toggle {
@@ -398,14 +398,14 @@ impl Panel {
                         Phase::Password(id) if id == &n.name => String::new(),
                         Phase::Pending(id) if id == &n.name => {
                             if n.connected {
-                                "Disconnecting…".into()
+                                "正在断开…".into()
                             } else {
-                                "Connecting…".into()
+                                "正在连接…".into()
                             }
                         }
-                        Phase::Failed(id, _) if id == &n.name => "Failed · Select to try again".into(),
-                        _ if n.connected => "Connected".into(),
-                        _ if n.profile.is_some() => "Saved".into(),
+                        Phase::Failed(id, _) if id == &n.name => "失败 · 选择以重试".into(),
+                        _ if n.connected => "已连接".into(),
+                        _ if n.profile.is_some() => "已保存".into(),
                         _ => String::new(),
                     };
                     let mut network = row(&n.name, state, strength, Command::RadioSelect(n.name.clone()));
@@ -414,14 +414,14 @@ impl Panel {
                 }
                 if networks.location_off {
                     widgets.push(link(
-                        "Location is off \u{b7} Turn on",
+                        "定位已关闭 · 开启",
                         "",
                         "ms-settings:privacy-location",
                     ));
                 } else if networks.list.is_empty() {
                     widgets.push(row(
                         "No networks found",
-                        "Try again in a moment".into(),
+                        "请稍后重试".into(),
                         glyph,
                         Command::RadioSelect("refresh".into()),
                     ));
@@ -432,21 +432,21 @@ impl Panel {
                 let state = match &self.phase {
                     Phase::Pending(id) if id == &d.id => {
                         if d.connected {
-                            "Disconnecting…"
+                            "正在断开…"
                         } else {
-                            "Connecting…"
+                            "正在连接…"
                         }
                     }
-                    Phase::Failed(id, _) if id == &d.id => "Failed · Use Bluetooth settings",
+                    Phase::Failed(id, _) if id == &d.id => "失败 · 请使用蓝牙设置",
                     _ if d.audio_id.is_none() => {
                         if d.connected {
-                            "Connected · Opens Bluetooth settings"
+                            "已连接 · 打开蓝牙设置"
                         } else {
-                            "Connect in Bluetooth settings"
+                            "在蓝牙设置中连接"
                         }
                     }
-                    _ if d.connected => "Connected",
-                    _ => "Paired",
+                    _ if d.connected => "已连接",
+                    _ => "已配对",
                 };
                 let battery = d.battery.map(|b| format!(" · {b}%")).unwrap_or_default();
                 widgets.push(row(
@@ -463,7 +463,7 @@ impl Panel {
             if self.devices.is_empty() && !self.busy() {
                 widgets.push(Widget::new(
                     "No paired devices",
-                    "Add a device below",
+                    "在下方添加设备",
                     glyph,
                     Input::Info { value: String::new() },
                 ));
@@ -471,7 +471,7 @@ impl Panel {
         }
         if let Some(error) = &self.error {
             widgets.push(link(
-                "Open settings",
+                "打开设置",
                 error,
                 if wifi_view {
                     "ms-settings:network-wifi"
@@ -481,14 +481,14 @@ impl Panel {
             ));
         }
         if !wifi_view {
-            widgets.push(link("Add device", "", "ms-settings:bluetooth"));
+            widgets.push(link("添加设备", "", "ms-settings:bluetooth"));
         }
         for (i, widget) in widgets.iter_mut().enumerate() {
             widget.wide = true;
             widget.quiet = true;
             if matches!(&self.phase, Phase::Password(name) if name == &widget.label) {
                 widget.editor = Some(format!(
-                    "Password  {}  \u{b7}  Enter to connect \u{b7} Esc to cancel",
+                    "密码  {}  · Enter 连接 · Esc 取消",
                     "\u{2022}".repeat(self.password.len())
                 ));
             }
@@ -600,7 +600,7 @@ mod tests {
             assert_eq!(super::super::first_control(&widgets), 0);
             assert_eq!(widgets[0].id, "radio:power");
             assert!(widgets[0].quiet && widgets[0].wide);
-            assert_eq!(widgets[0].detail, "Changing\u{2026}");
+            assert_eq!(widgets[0].detail, "正在更改…");
             assert!(matches!(widgets[0].input, Input::Toggle { on: true, .. }));
             assert_eq!(
                 super::super::nav::layout(&widgets, 664.0)[0].h,
@@ -616,7 +616,7 @@ mod tests {
         panel.queued_power = Some(true);
         deliver(&mut panel, false, Ok(()));
         assert!(matches!(panel.widgets("")[0].input, Input::Toggle { on: true, .. }));
-        assert_eq!(panel.widgets("")[0].detail, "Changing\u{2026}");
+        assert_eq!(panel.widgets("")[0].detail, "正在更改…");
         panel.queued_power = None;
         deliver(&mut panel, true, Ok(()));
         assert!(matches!(panel.widgets("")[0].input, Input::Toggle { on: true, .. }));

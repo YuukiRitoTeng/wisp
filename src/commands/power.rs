@@ -41,25 +41,25 @@ impl Power {
 
     pub fn title(self) -> &'static str {
         match self {
-            Power::Lock => "Lock",
-            Power::Sleep => "Sleep",
-            Power::Hibernate => "Hibernate",
-            Power::Restart => "Restart",
-            Power::ShutDown => "Shut down",
-            Power::SignOut => "Sign out",
-            Power::EmptyRecycleBin => "Empty Recycle Bin",
+            Power::Lock => "锁定",
+            Power::Sleep => "睡眠",
+            Power::Hibernate => "休眠",
+            Power::Restart => "重启",
+            Power::ShutDown => "关机",
+            Power::SignOut => "注销",
+            Power::EmptyRecycleBin => "清空回收站",
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            Power::Lock => "Locks the PC",
-            Power::Sleep => "Puts the PC to sleep",
-            Power::Hibernate => "Saves your session and turns off the PC",
-            Power::Restart => "Restarts the PC",
-            Power::ShutDown => "Turns off the PC",
-            Power::SignOut => "Signs you out of Windows",
-            Power::EmptyRecycleBin => "Deletes the files in the Recycle Bin",
+            Power::Lock => "锁定计算机",
+            Power::Sleep => "让计算机进入睡眠",
+            Power::Hibernate => "保存会话并关闭计算机",
+            Power::Restart => "重新启动计算机",
+            Power::ShutDown => "关闭计算机",
+            Power::SignOut => "注销 Windows 登录",
+            Power::EmptyRecycleBin => "删除回收站中的文件",
         }
     }
 

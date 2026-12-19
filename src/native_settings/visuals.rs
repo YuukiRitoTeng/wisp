@@ -352,17 +352,13 @@ impl Canvas<'_> {
             paper.SetRadiusY((height * 0.9).max(1.));
             t.rt.FillRectangle(&bounds, paper);
         }
-        let (_, title) = PAGES
-            .iter()
-            .find(|&&(id, _)| id == scene.page)
-            .copied()
-            .unwrap_or(PAGES[0]);
+        let title = page_title(scene.page);
         let heading = match scene.welcome {
-            Some(0) => "welcome.".into(),
-            Some(1) => "shortcut.".into(),
-            Some(_) => "startup.".into(),
-            None if !self.query.is_empty() => "find.".into(),
-            None => format!("{title}."),
+            Some(0) => "欢迎".into(),
+            Some(1) => "快捷键".into(),
+            Some(_) => "启动".into(),
+            None if !self.query.is_empty() => "搜索".into(),
+            None => title.into(),
         };
         self.draw_text(
             &heading,
@@ -457,7 +453,7 @@ impl Canvas<'_> {
         if rows.iter().all(|c| matches!(c.id.as_str(), "error" | "config-help")) && !self.query.is_empty() {
             let x = SIDEBAR + INSET;
             self.text(
-                "No matching settings.",
+                "没有匹配的设置。",
                 rect(x, HEADER + 12., scene.size.0 - INSET, HEADER + 44.),
                 &self.fm.body,
                 &p.subtext,
@@ -527,7 +523,7 @@ impl Canvas<'_> {
                 } else {
                     controls::right_field(
                         &r,
-                        (s.chars().count() as f32 * 7. + if c.id == "picker" { 34. } else { 23. }).clamp(54., 172.),
+                        (s.chars().map(|c| if c.is_ascii() { 7. } else { 14. }).sum::<f32>() + if c.id == "picker" { 34. } else { 23. }).clamp(54., 172.),
                         28.,
                     )
                 };
@@ -730,9 +726,9 @@ impl Canvas<'_> {
         };
         let value = editor.map_or(value, Editor::text);
         let placeholder = if find {
-            "find a setting"
+            "搜索设置"
         } else if c.id == "folder" {
-            "Folder name"
+            "文件夹名称"
         } else {
             ""
         };

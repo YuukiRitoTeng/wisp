@@ -1,5 +1,5 @@
 title = "Wi-Fi"
-description = "Nearby networks and Wi-Fi power"
+description = "附近网络和 Wi-Fi 开关"
 keywords = ["wifi", "wi-fi", "network", "wireless", "wlan"]
 
 [[part]]

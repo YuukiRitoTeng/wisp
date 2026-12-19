@@ -122,7 +122,7 @@ impl Checks {
         {
             self.pending = Some(rx);
         } else {
-            self.record(hwnd, CheckOutcome::Failed("updater didn't start"));
+            self.record(hwnd, CheckOutcome::Failed("更新程序未启动"));
             crate::native_settings::post_update_notice();
         }
     }
@@ -165,7 +165,7 @@ impl Checks {
         }
         if self.state.save(&self.path).is_err() {
             self.state.checked_at = last_success;
-            self.state.failure = Some("update status couldn't be saved".into());
+            self.state.failure = Some("无法保存更新状态".into());
         }
         self.failures = if self.state.failure.is_some() {
             self.failures.saturating_add(1)
@@ -269,17 +269,16 @@ impl State {
 
     pub fn status(&self, now: u64) -> Option<String> {
         if let Some(reason) = &self.failure {
-            return Some(format!("Couldn't check: {reason}"));
+            return Some(format!("无法检查：{reason}"));
         }
         let age = now.saturating_sub(self.checked_at?);
         let (count, unit) = match age {
-            0..60 => return Some("Checked just now".into()),
-            60..3600 => (age / 60, "minute"),
-            3600..86400 => (age / 3600, "hour"),
-            _ => (age / 86400, "day"),
+            0..60 => return Some("刚刚检查".into()),
+            60..3600 => (age / 60, "分钟"),
+            3600..86400 => (age / 3600, "小时"),
+            _ => (age / 86400, "天"),
         };
-        let plural = if count == 1 { "" } else { "s" };
-        Some(format!("Checked {count} {unit}{plural} ago"))
+        Some(format!("{count} {unit}前检查"))
     }
 }
 
@@ -314,7 +313,7 @@ mod tests {
         let loaded = State::load(&path);
         assert_eq!(loaded.last_notified, loaded.version);
         assert_eq!(loaded.checked_at, state.checked_at);
-        assert_eq!(loaded.status(103_600).as_deref(), Some("Checked 1 hour ago"));
+        assert_eq!(loaded.status(103_600).as_deref(), Some("1 小时前检查"));
         assert!(loaded.available());
         for version in ["0.1.0", env!("CARGO_PKG_VERSION"), "oops", "0.99", "0.9.0-beta"] {
             state.version = version.into();

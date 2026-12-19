@@ -23,7 +23,7 @@ use windows::{
     core::{PCWSTR, w},
 };
 
-const LATEST_URL: &str = "https://api.github.com/repos/SumirSeth/wisp/releases/latest";
+const LATEST_URL: &str = "https://api.github.com/repos/YuukiRitoTeng/wisp/releases/latest";
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Release {
@@ -66,8 +66,8 @@ pub fn check() -> Result<Option<Release>, String> {
         .ok()
         .and_then(|url| url.strip_prefix("file://").map(String::from))
     {
-        Some(path) => std::fs::read(path).map_err(|error| format!("Cannot check for updates: {error}"))?,
-        None => get(LATEST_URL).map_err(|error| format!("Cannot check for updates: {error}"))?,
+        Some(path) => std::fs::read(path).map_err(|error| format!("无法检查更新：{error}"))?,
+        None => get(LATEST_URL).map_err(|error| format!("无法检查更新：{error}"))?,
     };
     let release = parse_release(&body)?;
     Ok(is_newer(release.version(), env!("CARGO_PKG_VERSION")).then_some(release))
@@ -368,10 +368,10 @@ fn swap_with(
 
 fn parse_release(body: &[u8]) -> Result<Release, String> {
     let json: serde_json::Value =
-        serde_json::from_slice(body).map_err(|error| format!("Cannot read the release from GitHub: {error}"))?;
+        serde_json::from_slice(body).map_err(|error| format!("无法读取 GitHub 发行版本：{error}"))?;
     let text = |value: &serde_json::Value, key: &str| value.get(key).and_then(|v| v.as_str()).map(str::to_owned);
-    let tag = text(&json, "tag_name").ok_or("The release from GitHub has no version.")?;
-    let page = text(&json, "html_url").unwrap_or_else(|| "https://github.com/SumirSeth/wisp/releases".into());
+    let tag = text(&json, "tag_name").ok_or("GitHub 发行版本缺少版本号。")?;
+    let page = text(&json, "html_url").unwrap_or_else(|| "https://github.com/YuukiRitoTeng/wisp/releases".into());
     let assets = json
         .get("assets")
         .and_then(|assets| assets.as_array())

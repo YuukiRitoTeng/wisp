@@ -78,6 +78,16 @@ const PAGES: [(usize, &str); 5] = [
 ];
 const SIDEBAR_COUNT: usize = PAGES.len() + 1;
 
+fn page_title(id: usize) -> &'static str {
+    match id {
+        DOCK => "程序坞",
+        LAUNCHER => "启动器",
+        APPEARANCE => "外观",
+        ABOUT => "关于",
+        _ => "常规",
+    }
+}
+
 fn settings_page(id: usize) -> usize {
     if PAGES.iter().any(|&(page, _)| page == id) {
         id
@@ -230,9 +240,9 @@ fn open_path(page: usize, path: PathBuf, preview_dpi: Option<u32>, preview: bool
         let width = bounds.right - bounds.left;
         let height = bounds.bottom - bounds.top;
         let title = windows::core::HSTRING::from(if page == WELCOME {
-            format!("Welcome to {}", crate::channel::NAME)
+            format!("欢迎使用 {}", crate::channel::NAME)
         } else {
-            format!("{} Settings", crate::channel::NAME)
+            format!("{} 设置", crate::channel::NAME)
         });
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
@@ -380,7 +390,7 @@ impl Settings {
             self.updates = if sent.is_ok() {
                 Updates::Checking
             } else {
-                Updates::Failed("Couldn't check: launcher unavailable".into())
+                Updates::Failed("无法检查：启动器不可用".into())
             };
             self.rebuild();
             return;
@@ -463,7 +473,8 @@ impl Settings {
     fn rebuild(&mut self) {
         let mut sidebar = Vec::with_capacity(SIDEBAR_COUNT);
         sidebar.push(Control::new("find", "", "", Kind::Text(String::new()), true));
-        for (id, name) in PAGES {
+        for (id, _) in PAGES {
+            let name = page_title(id);
             sidebar.push(Control::new(
                 &format!("nav:{id}"),
                 name,
@@ -484,13 +495,14 @@ impl Settings {
                     "config-help",
                     "",
                     "",
-                    Kind::Link("Config recovery".into()),
+                    Kind::Link("恢复配置".into()),
                     true,
                 ));
             }
         }
         self.messages = messages;
-        for (index, (id, name)) in PAGES.into_iter().enumerate() {
+        for (index, (id, _)) in PAGES.into_iter().enumerate() {
+            let name = page_title(id);
             let mut rows = std::mem::take(&mut self.catalog[index]);
             rows.clear();
             if self.welcome.is_none() || index == 0 {
@@ -948,7 +960,7 @@ impl Settings {
                 0x70..=0x87 => format!("F{}", vk - 0x70 + 1),
                 0x30..=0x5a => (vk as u8 as char).to_string(),
                 _ => {
-                    self.error = Some("Use a letter, number, Space, Enter or F1-F24, or type the shortcut.".into());
+                    self.error = Some("请使用字母、数字、Space、Enter 或 F1-F24，或手动输入快捷键。".into());
                     self.rebuild();
                     return;
                 }
@@ -1186,7 +1198,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     let _ = BeginPaint(hwnd, &mut ps);
                 }
                 if let Err(e) = s.paint() {
-                    s.error = Some(format!("Cannot draw Settings: {e}"));
+                    s.error = Some(format!("无法绘制设置界面：{e}"));
                 }
                 unsafe {
                     let _ = EndPaint(hwnd, &ps);
@@ -1807,22 +1819,22 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut s = fixture(dir.path().join("config.toml"));
         s.focus_to(Some(0));
-        s.filter.set_text("  QuItS  ");
+        s.filter.set_text("  退出  ");
         s.text_changed();
         assert_eq!(s.focus, Some(0));
-        assert!(s.controls.iter().any(|c| c.id == "group:page" && c.label == "dock"));
+        assert!(s.controls.iter().any(|c| c.id == "group:page" && c.label == "程序坞"));
         activate(&mut s, "hide_taskbar", 1);
         assert!(!s.store.load().unwrap().hide_taskbar);
-        s.filter.set_text("FiLeS");
+        s.filter.set_text("文件");
         s.text_changed();
         assert!(s.controls.iter().any(|c| c.id == "file_search"));
         assert!(s.controls.iter().any(|c| c.id == "add-folder"));
         assert!(!s.controls.iter().any(|c| c.id == "max_results"));
         // Update status lives on two pages but shows once in results.
-        s.filter.set_text("update");
+        s.filter.set_text("更新");
         s.text_changed();
         assert_eq!(s.controls.iter().filter(|c| c.id == "update-action").count(), 1);
-        s.filter.set_text("SHORTCUT");
+        s.filter.set_text("快捷键");
         s.text_changed();
         assert!(s.controls.iter().any(|c| c.id == "record"));
         s.key(VK_ESCAPE.0);

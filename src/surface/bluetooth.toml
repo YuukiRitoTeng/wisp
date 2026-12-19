@@ -1,5 +1,5 @@
 title = "Bluetooth"
-description = "Paired devices and Bluetooth power"
+description = "已配对设备和蓝牙开关"
 keywords = ["bluetooth", "devices", "bt"]
 
 [[part]]

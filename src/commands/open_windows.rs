@@ -95,7 +95,7 @@ pub fn focus(hwnd: isize) -> Result<(), String> {
 /// Switches to a verified UAC prompt window, re-verifying it before any retry.
 pub fn focus_uac(hwnd: isize) -> Result<(), String> {
     if !is_uac_hwnd(hwnd) {
-        return Err("The UAC prompt is no longer active.".into());
+        return Err("UAC 提示已关闭。".into());
     }
     focus_inner(hwnd, true)
 }
@@ -105,7 +105,7 @@ fn focus_inner(hwnd: isize, uac: bool) -> Result<(), String> {
     let target = HWND(hwnd as _);
     unsafe {
         if !IsWindow(Some(target)).as_bool() {
-            return Err("The window was closed.".into());
+            return Err("窗口已关闭。".into());
         }
         let mut pid = 0;
         GetWindowThreadProcessId(target, Some(&mut pid));
@@ -123,7 +123,7 @@ fn focus_inner(hwnd: isize, uac: bool) -> Result<(), String> {
         new_press();
         let timer = SetTimer(None, 0, 20, Some(focus_tick));
         if timer == 0 {
-            return Err("Could not schedule window activation.".into());
+            return Err("无法安排窗口激活。".into());
         }
         PENDING_FOCUS.with(|pending| {
             *pending.borrow_mut() = Some(FocusRequest {
@@ -494,7 +494,7 @@ pub fn minimize(hwnd: isize) -> Result<(), String> {
     unsafe {
         let hwnd = HWND(hwnd as _);
         if !IsWindow(Some(hwnd)).as_bool() {
-            return Err("The window was closed.".into());
+            return Err("窗口已关闭。".into());
         }
         cancel_focus();
         ShowWindowAsync(hwnd, SW_MINIMIZE).ok().map_err(|e| e.message())?;
@@ -803,7 +803,7 @@ impl Target {
 
     pub fn run(&self, control: Control) -> Result<(), String> {
         if !self.valid() {
-            return Err("The original window was closed or replaced.".into());
+            return Err("原窗口已关闭或已被替换。".into());
         }
         unsafe {
             let hwnd = HWND(self.hwnd as _);
@@ -863,23 +863,23 @@ pub fn target_items(query: &str, target: Option<&Target>) -> Vec<crate::search::
     };
     let choices = [
         (
-            "Minimize window",
+            "最小化窗口",
             "minimize window",
             Control::Minimize,
             style & WS_MINIMIZEBOX.0 != 0,
         ),
         (
-            if zoomed { "Restore window" } else { "Maximize window" },
+            if zoomed { "还原窗口" } else { "最大化窗口" },
             if zoomed { "restore window" } else { "maximize window" },
             if zoomed { Control::Restore } else { Control::Maximize },
             style & WS_MAXIMIZEBOX.0 != 0,
         ),
-        ("Close window", "close window", Control::Close, true),
+        ("关闭窗口", "close window", Control::Close, true),
         (
             if topmost {
-                "Stop keeping window on top"
+                "取消窗口置顶"
             } else {
-                "Keep window always on top"
+                "保持窗口置顶"
             },
             "always on top",
             Control::Topmost(!topmost),

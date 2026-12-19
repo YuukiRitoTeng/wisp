@@ -59,8 +59,8 @@ thread_local! {
 pub fn notify_update(hwnd: HWND, version: &str) -> bool {
     let accepted = show_balloon(
         hwnd,
-        "Wisp update",
-        &format!("Wisp {version} is available. Click to see what's new and update."),
+        "Wisp 更新",
+        &format!("Wisp {version} 已发布。点击查看更新内容并更新。"),
         false,
     );
     UPDATE_BALLOON.set(accepted);
@@ -98,18 +98,18 @@ pub fn show_menu(hwnd: HWND, hotkey: &str, autostart: bool) -> u32 {
         let item = |flags: MENU_ITEM_FLAGS, id: u32, text: &str| {
             let _ = AppendMenuW(menu, flags, id as usize, &HSTRING::from(text));
         };
-        item(MF_STRING, CMD_OPEN, &format!("Open {}\t{hotkey}", crate::channel::NAME));
+        item(MF_STRING, CMD_OPEN, &format!("打开 {}\t{hotkey}", crate::channel::NAME));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        item(MF_STRING, CMD_RESCAN, "Rescan apps");
-        item(MF_STRING, CMD_SETTINGS, "Settings");
-        item(MF_STRING, CMD_CONFIG, "Edit config file");
+        item(MF_STRING, CMD_RESCAN, "重新扫描应用");
+        item(MF_STRING, CMD_SETTINGS, "设置");
+        item(MF_STRING, CMD_CONFIG, "编辑配置文件");
         item(
             if autostart { MF_STRING | MF_CHECKED } else { MF_STRING },
             CMD_AUTOSTART,
-            "Start with Windows",
+            "开机自启",
         );
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        item(MF_STRING, CMD_QUIT, "Quit");
+        item(MF_STRING, CMD_QUIT, "退出");
         let _ = SetMenuDefaultItem(menu, CMD_OPEN, 0);
 
         let mut pt = POINT::default();

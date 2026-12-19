@@ -28,14 +28,18 @@ impl Settings {
     }
 
     fn welcome_rows(&self, rows: &mut Vec<Control>, step: usize) {
-        let edge_name = crate::dock::logic::Edge::parse(&self.config.dock_edge).name();
+        let edge_name = match crate::dock::logic::Edge::parse(&self.config.dock_edge).name() {
+            "left" => "左侧",
+            "right" => "右侧",
+            _ => "底部",
+        };
         let mut add =
             |id: &str, label: &str, hint: &str, kind: Kind| rows.push(Control::new(id, label, hint, kind, true));
         if step == 0 {
             add(
                 "intro",
                 &format!(
-                    "Move the pointer to the {edge_name} edge of the screen to see the dock. Press the shortcut, type a few letters of an app or file, and press Enter."
+                    "将鼠标移到屏幕{edge_name}，唤出程序坞。按快捷键，输入应用或文件的名称，再按 Enter。"
                 ),
                 "",
                 Kind::Heading,
@@ -44,22 +48,22 @@ impl Settings {
         if step < 2 {
             self.shortcut_rows(rows, true);
         } else {
-            add("autostart", "Start with Windows", "", Kind::Toggle(self.autostart));
+            add("autostart", "开机自启", "", Kind::Toggle(self.autostart));
             add(
                 "tray-hint",
-                "To change settings later, right-click the Wisp icon in the notification area and select Settings. With the dock, the icon is behind the \u{2304} button.",
+                "如需更改设置，右键单击通知区域的 Wisp 图标并选择设置。在程序坞中，图标位于 \u{2304} 按钮内。",
                 "",
                 Kind::Heading,
             );
         }
         if step > 0 {
-            rows.push(Control::new("back", "", "", Kind::Button("Back".into()), true));
+            rows.push(Control::new("back", "", "", Kind::Button("返回".into()), true));
         }
         rows.push(Control::new(
             "next",
             "",
             "",
-            Kind::Button(if step == 2 { "Done" } else { "Next" }.into()),
+            Kind::Button(if step == 2 { "完成" } else { "下一步" }.into()),
             self.error.is_none(),
         ));
     }
@@ -71,16 +75,16 @@ impl Settings {
         };
         add_enabled(
             "win_key",
-            "Use Win key",
-            "Tap Win alone to open Wisp instead of Start.",
+            "使用 Win 键",
+            "单按 Win 键打开 Wisp，而非开始菜单。",
             Kind::Toggle(c.win_key),
             true,
         );
         add_enabled(
             "hotkey",
-            "Shortcut",
+            "快捷键",
             if c.win_key && !welcome {
-                "Turn off Use Win key to choose a shortcut."
+                "关闭「使用 Win 键」后可自定义快捷键。"
             } else {
                 ""
             },
@@ -93,9 +97,9 @@ impl Settings {
             "",
             Kind::Button(
                 if self.recording == Some("hotkey") {
-                    "Press a shortcut..."
+                    "请按下快捷键…"
                 } else {
-                    "Record"
+                    "录制"
                 }
                 .into(),
             ),
@@ -104,8 +108,8 @@ impl Settings {
         if !c.win_key && system::has_shortcut_conflict(&c.hotkey, self.conflict) {
             add_enabled(
                 "warning",
-                "PowerToys Run also uses Alt+Space.",
-                "Choose another shortcut or turn off PowerToys Run.",
+                "PowerToys Run 也使用 Alt+Space。",
+                "请选择其他快捷键，或关闭 PowerToys Run。",
                 Kind::Heading,
                 true,
             );
@@ -113,43 +117,43 @@ impl Settings {
     }
 
     fn general_rows(&self, rows: &mut Vec<Control>) {
-        rows.push(Control::new("group:shortcut", "shortcut", "", Kind::Heading, true));
+        rows.push(Control::new("group:shortcut", "快捷键", "", Kind::Heading, true));
         self.shortcut_rows(rows, false);
         let c = &self.config;
         let mut add_enabled = |id: &str, label: &str, hint: &str, kind, enabled| {
             rows.push(Control::new(id, label, hint, kind, enabled));
         };
-        add_enabled("group:startup", "startup", "", Kind::Heading, true);
+        add_enabled("group:startup", "启动", "", Kind::Heading, true);
         add_enabled(
             "autostart",
-            "Start with Windows",
+            "开机自启",
             "",
             Kind::Toggle(self.autostart),
             true,
         );
-        add_enabled("group:updates", "updates", "", Kind::Heading, true);
+        add_enabled("group:updates", "更新", "", Kind::Heading, true);
         add_enabled(
             "check_for_updates",
-            "Check automatically",
+            "自动检查更新",
             if crate::channel::NIGHTLY {
-                "Nightly builds skip checks."
+                "每日构建版本不检查更新。"
             } else {
-                "Daily, except on metered connections."
+                "每天检查，按流量计费网络除外。"
             },
             Kind::Toggle(c.check_for_updates),
             true,
         );
         self.update_rows(rows);
-        rows.push(Control::new("group:config", "config", "", Kind::Heading, true));
+        rows.push(Control::new("group:config", "配置", "", Kind::Heading, true));
         self.config_rows(rows);
     }
 
     pub(super) fn config_rows(&self, rows: &mut Vec<Control>) {
         rows.push(Control::new(
             "open-config",
-            "Config file",
+            "配置文件",
             &self.store.path.display().to_string(),
-            Kind::Button("Open".into()),
+            Kind::Button("打开".into()),
             true,
         ));
         if self.error.is_some() {
@@ -157,7 +161,7 @@ impl Settings {
                 "reload",
                 "",
                 "",
-                Kind::Button("Reload config".into()),
+                Kind::Button("重新加载配置".into()),
                 true,
             ));
         }
@@ -169,16 +173,16 @@ impl Settings {
         let mut add_enabled = |id: &str, label: &str, hint: &str, kind, enabled| {
             rows.push(Control::new(id, label, hint, kind, enabled));
         };
-        add_enabled("group:where", "position", "", Kind::Heading, true);
-        add_enabled("dock", "Show the dock", "", Kind::Toggle(c.dock), true);
-        let edge_choices = [("bottom", "Bottom"), ("left", "Left"), ("right", "Right")];
+        add_enabled("group:where", "位置", "", Kind::Heading, true);
+        add_enabled("dock", "显示程序坞", "", Kind::Toggle(c.dock), true);
+        let edge_choices = [("bottom", "底部"), ("left", "左侧"), ("right", "右侧")];
         let edge_selected = edge_choices
             .iter()
             .position(|(value, _)| *value == edge.name())
             .unwrap_or(0);
         add_enabled(
             "dock_edge",
-            "Edge",
+            "屏幕边缘",
             "",
             Kind::Select {
                 choices: edge_choices
@@ -190,12 +194,12 @@ impl Settings {
             c.dock,
         );
         let mut screens = vec![
-            ("pointer".into(), "Follow the pointer".into()),
-            ("main".into(), "Main screen".into()),
+            ("pointer".into(), "跟随鼠标".into()),
+            ("main".into(), "主屏幕".into()),
         ];
         screens.extend(crate::screens::list().into_iter().map(|s| (s.id, s.name)));
         if !c.dock_screen.is_empty() && !screens.iter().any(|(v, _)| v.eq_ignore_ascii_case(&c.dock_screen)) {
-            screens.push((c.dock_screen.clone(), "A screen that isn't connected".into()));
+            screens.push((c.dock_screen.clone(), "未连接的屏幕".into()));
         }
         let selected = screens
             .iter()
@@ -203,9 +207,9 @@ impl Settings {
             .unwrap_or(0);
         add_enabled(
             "dock_screen",
-            "Screen",
+            "屏幕",
             if !c.dock_autohide && matches!(c.dock_screen.as_str(), "" | "pointer") {
-                "Uses the main screen when the dock stays visible."
+                "程序坞常驻时使用主屏幕。"
             } else {
                 ""
             },
@@ -217,37 +221,37 @@ impl Settings {
         );
         add_enabled(
             "hide_taskbar",
-            "Hide the taskbar",
-            "It comes back when Wisp quits.",
+            "隐藏系统任务栏",
+            "退出 Wisp 后恢复任务栏。",
             Kind::Toggle(c.hide_taskbar),
             true,
         );
-        add_enabled("group:when", "visibility", "", Kind::Heading, true);
+        add_enabled("group:when", "可见性", "", Kind::Heading, true);
         add_enabled(
             "dock_autohide",
-            "Keep the dock visible",
-            "Windows won't cover the dock.",
+            "程序坞常驻",
+            "窗口不会遮挡程序坞。",
             Kind::Toggle(!c.dock_autohide),
             c.dock,
         );
         add_enabled(
             "dock_dodge_windows",
-            "Hide only when windows overlap",
+            "仅在窗口重叠时隐藏",
             "",
             Kind::Toggle(c.dock_dodge_windows),
             c.dock && c.dock_autohide,
         );
         add_enabled(
             "dock_over_fullscreen",
-            "Show over fullscreen apps",
+            "在全屏应用上显示",
             "",
             Kind::Toggle(c.dock_over_fullscreen),
             c.dock,
         );
         add_enabled(
             "dock_hotkey",
-            "Dock lock shortcut",
-            "Press again to unlock. Leave blank to turn off.",
+            "锁定程序坞快捷键",
+            "再次按下解锁，留空则关闭。",
             Kind::Text(c.dock_hotkey.clone()),
             c.dock,
         );
@@ -257,64 +261,64 @@ impl Settings {
             "",
             Kind::Button(
                 if self.recording == Some("dock_hotkey") {
-                    "Press a shortcut..."
+                    "请按下快捷键…"
                 } else {
-                    "Record"
+                    "录制"
                 }
                 .into(),
             ),
             c.dock,
         );
-        add_enabled("group:apps", "apps", "", Kind::Heading, true);
+        add_enabled("group:apps", "应用", "", Kind::Heading, true);
         add_enabled(
             "dock_search_button",
-            "Search button",
+            "搜索按钮",
             "",
             Kind::Toggle(c.dock_search_button),
             c.dock,
         );
         let choices = vec![
-            ("thumbnails".into(), "Previews".into()),
-            ("multiple".into(), "Titles, for multiple windows".into()),
-            ("always".into(), "Titles, always".into()),
-            ("off".into(), "Off".into()),
+            ("thumbnails".into(), "窗口预览".into()),
+            ("multiple".into(), "仅多窗口时显示标题".into()),
+            ("always".into(), "始终显示标题".into()),
+            ("off".into(), "关闭".into()),
         ];
         let selected = choices.iter().position(|(v, _)| v == c.window_list.name()).unwrap_or(0);
         add_enabled(
             "window_list",
-            "App window list",
-            "Shown when you hover an app.",
+            "应用窗口列表",
+            "悬停于应用图标时显示。",
             Kind::Select { choices, selected },
             c.dock,
         );
         add_enabled(
             "win_number_keys",
-            "Win+number opens dock apps",
-            "Add Shift to open a new window.",
+            "Win+数字打开程序坞应用",
+            "同时按 Shift 打开新窗口。",
             Kind::Toggle(c.win_number_keys),
             c.dock,
         );
         let pins = crate::dock::pins::load(&self.store.path.with_file_name("dock-pins.toml")).len();
         add_enabled(
             "unpin",
-            "Pinned apps",
-            &format!("{pins} pinned"),
-            Kind::Button("Unpin all".into()),
+            "固定的应用",
+            &format!("已固定 {pins} 个"),
+            Kind::Button("全部取消固定".into()),
             c.dock && pins > 0,
         );
-        add_enabled("group:status", "status", "", Kind::Heading, true);
+        add_enabled("group:status", "状态", "", Kind::Heading, true);
         add_enabled(
             "group-status",
-            "Group status icons",
+            "组合状态图标",
             "",
             Kind::Toggle(!c.dock_status_group.is_empty()),
             c.dock && (!c.dock_status_group.is_empty() || !c.dock_status_icons.is_empty()),
         );
         for (name, title) in [
-            ("sound", "Sound"),
-            ("battery", "Battery"),
+            ("sound", "声音"),
+            ("battery", "电池"),
             ("wifi", "Wi-Fi"),
-            ("bluetooth", "Bluetooth"),
+            ("bluetooth", "蓝牙"),
         ] {
             let selected = if c.dock_status_group.iter().any(|s| s == name) {
                 0
@@ -329,9 +333,9 @@ impl Settings {
                 "",
                 Kind::Select {
                     choices: vec![
-                        ("group".into(), "In group".into()),
-                        ("icon".into(), "Own icon".into()),
-                        ("hidden".into(), "Hidden".into()),
+                        ("group".into(), "组合显示".into()),
+                        ("icon".into(), "独立图标".into()),
+                        ("hidden".into(), "隐藏".into()),
                     ],
                     selected,
                 },
@@ -345,20 +349,20 @@ impl Settings {
         let mut add = |id: &str, label: &str, hint: &str, kind: Kind, enabled| {
             rows.push(Control::new(id, label, hint, kind, enabled))
         };
-        add("group:theme", "theme", "", Kind::Heading, true);
+        add("group:theme", "主题", "", Kind::Heading, true);
         for (id, label, hint, values, current) in [
             (
                 "theme",
-                "Theme",
+                "主题",
                 "",
-                vec![("system", "System"), ("dark", "Dark"), ("light", "Light")],
+                vec![("system", "跟随系统"), ("dark", "深色"), ("light", "浅色")],
                 c.theme.name(),
             ),
             (
                 "backdrop",
-                "Backdrop",
+                "背景材质",
                 "",
-                vec![("acrylic", "Acrylic"), ("mica", "Mica"), ("solid", "Solid")],
+                vec![("acrylic", "亚克力"), ("mica", "云母"), ("solid", "纯色")],
                 c.backdrop.name(),
             ),
         ] {
@@ -376,8 +380,8 @@ impl Settings {
         }
         add(
             "transparency",
-            "Transparency",
-            "Applies to Acrylic and Mica.",
+            "透明度",
+            "适用于亚克力和云母材质。",
             Kind::Slider {
                 value: i64::from(c.transparency),
                 min: 0,
@@ -385,28 +389,28 @@ impl Settings {
             },
             c.backdrop != Backdrop::Solid,
         );
-        add("group:color", "color", "", Kind::Heading, true);
+        add("group:color", "颜色", "", Kind::Heading, true);
         // The Windows accent, a few named colors, and a color set in config.toml.
-        let mut choices: Vec<(String, String)> = std::iter::once(("", "Windows accent"))
+        let mut choices: Vec<(String, String)> = std::iter::once(("", "Windows 强调色"))
             .chain(HIGHLIGHTS.iter().copied())
             .map(|(value, label)| (value.into(), label.into()))
             .collect();
         let current = c.highlight_color.trim().to_uppercase();
         if !current.is_empty() && !choices.iter().any(|(value, _)| *value == current) {
-            choices.push((current.clone(), format!("Custom {current}")));
+            choices.push((current.clone(), format!("自定义 {current}")));
         }
         let selected = choices.iter().position(|(value, _)| *value == current).unwrap_or(0);
         add(
             "highlight_color",
-            "Highlight color",
-            "Selections and matches in the launcher.",
+            "高亮颜色",
+            "启动器中选中项和匹配文字的颜色。",
             Kind::Select { choices, selected },
             true,
         );
         let tint_on = !c.dock_color.is_empty();
         add(
             "custom-color",
-            "Tint dock and launcher",
+            "为程序坞和启动器着色",
             "",
             Kind::Toggle(tint_on),
             true,
@@ -414,7 +418,7 @@ impl Settings {
         let color = self.shown_color();
         add(
             "preset",
-            "Dock color",
+            "程序坞颜色",
             "",
             Kind::Select {
                 choices: PRESETS.iter().map(|s| (s.to_string(), s.to_string())).collect(),
@@ -431,18 +435,18 @@ impl Settings {
         );
         add(
             "picker",
-            "Custom color",
-            "Opacity applies to Acrylic.",
+            "自定义颜色",
+            "不透明度仅适用于亚克力材质。",
             Kind::Button(color.into()),
             tint_on,
         );
         if tint_on && self.picker {
-            add("dock_color_hex", "Hex", "", Kind::Text(color.into()), true);
+            add("dock_color_hex", "十六进制", "", Kind::Text(color.into()), true);
             for ((id, label), value) in [
-                ("red", "Red"),
-                ("green", "Green"),
-                ("blue", "Blue"),
-                ("alpha", "Opacity"),
+                ("red", "红色"),
+                ("green", "绿色"),
+                ("blue", "蓝色"),
+                ("alpha", "不透明度"),
             ]
             .into_iter()
             .zip(rgba(color))
@@ -456,10 +460,10 @@ impl Settings {
                 );
             }
         }
-        add("group:spacing", "size", "", Kind::Heading, true);
+        add("group:spacing", "大小", "", Kind::Heading, true);
         add(
             "dock_icon_size",
-            "App icon size",
+            "应用图标大小",
             "",
             Kind::Slider {
                 value: c.dock_icon_size as i64,
@@ -470,7 +474,7 @@ impl Settings {
         );
         add(
             "dock_margin",
-            "Dock margin",
+            "程序坞边距",
             "",
             Kind::Slider {
                 value: i64::from(c.dock_margin),
@@ -487,10 +491,10 @@ impl Settings {
         let mut add = |id: &str, label: &str, hint: &str, kind: Kind, enabled| {
             rows.push(Control::new(id, label, hint, kind, enabled))
         };
-        add("group:results", "results", "", Kind::Heading, true);
+        add("group:results", "结果", "", Kind::Heading, true);
         add(
             "max_results",
-            "Visible results",
+            "显示结果数量",
             "",
             Kind::Slider {
                 value: c.max_results as i64,
@@ -501,57 +505,57 @@ impl Settings {
         );
         add(
             "show_recent",
-            "Recent apps",
-            "Shown before you type.",
+            "最近使用的应用",
+            "输入前显示。",
             Kind::Toggle(c.show_recent),
             true,
         );
         add(
             "clear_search",
-            "Clear search after opening",
+            "打开后清空搜索",
             "",
             Kind::Toggle(c.clear_search),
             true,
         );
-        add("group:placement", "position", "", Kind::Heading, true);
+        add("group:placement", "位置", "", Kind::Heading, true);
         add(
             "position",
-            "Launcher at the bottom",
+            "启动器显示在底部",
             "",
             Kind::Toggle(c.position == Position::Bottom),
             !c.dock || !edge.vertical(),
         );
-        add("group:web", "web", "", Kind::Heading, true);
+        add("group:web", "网页", "", Kind::Heading, true);
         add(
             "search_url",
-            "Web search URL",
-            "Use {query} for the search text.",
+            "网页搜索网址",
+            "使用 {query} 作为搜索词占位符。",
             Kind::Text(c.search_url.clone()),
             true,
         );
-        add("group:files", "files", "", Kind::Heading, true);
-        add("file_search", "File search", "", Kind::Toggle(c.file_search), true);
+        add("group:files", "文件", "", Kind::Heading, true);
+        add("file_search", "文件搜索", "", Kind::Toggle(c.file_search), true);
         add(
             "file_search_everything",
-            "Use Everything",
-            "Search every drive while Everything runs.",
+            "使用 Everything",
+            "Everything 运行时搜索所有驱动器。",
             Kind::Toggle(c.file_search_everything),
             c.file_search,
         );
         add(
             "folder",
-            "Skipped folders",
-            "Folders starting with a dot are always skipped.",
+            "排除的文件夹",
+            "始终跳过以点开头的文件夹。",
             Kind::Text(self.folder.clone()),
             c.file_search,
         );
-        add("add-folder", "", "", Kind::Button("Add".into()), c.file_search);
+        add("add-folder", "", "", Kind::Button("添加".into()), c.file_search);
         for (i, name) in c.file_search_exclude.iter().enumerate() {
             add(
                 &format!("remove:{i}"),
                 name,
                 "",
-                Kind::Button("Remove".into()),
+                Kind::Button("移除".into()),
                 c.file_search,
             );
         }
@@ -560,14 +564,14 @@ impl Settings {
     fn about_rows(&self, rows: &mut Vec<Control>) {
         let mut add =
             |id: &str, label: &str, hint: &str, kind: Kind| rows.push(Control::new(id, label, hint, kind, true));
-        add("group:project", "project", "", Kind::Heading);
-        let version = format!("Version {}", env!("CARGO_PKG_VERSION"));
+        add("group:project", "项目", "", Kind::Heading);
+        let version = format!("版本 {}", env!("CARGO_PKG_VERSION"));
         add("version", "Wisp", &version, Kind::Heading);
         add(
             "source",
-            "Source code",
-            "github.com/SumirSeth/wisp",
-            Kind::Button("Open".into()),
+            "源代码",
+            "github.com/YuukiRitoTeng/wisp",
+            Kind::Button("打开".into()),
         );
         // Also under General, beside the automatic check.
         self.update_status_rows(rows);
@@ -578,9 +582,9 @@ impl Settings {
         if !self.preview && crate::install::standalone::can_install() {
             rows.push(Control::new(
                 "install",
-                "Install Wisp",
-                "Adds Wisp to the Start menu and Settings → Apps.",
-                Kind::Button("Install".into()),
+                "安装 Wisp",
+                "将 Wisp 添加到开始菜单及设置 → 应用。",
+                Kind::Button("安装".into()),
                 true,
             ));
         }
@@ -589,23 +593,23 @@ impl Settings {
     fn update_status_rows(&self, rows: &mut Vec<Control>) {
         let mut add = |id, label, hint: &str, kind| rows.push(Control::new(id, label, hint, kind, true));
         let (status, label) = match &self.updates {
-            Updates::Idle => ("".into(), "Check for updates"),
-            Updates::Checking => ("Checking for updates...".into(), "Checking..."),
+            Updates::Idle => ("".into(), "检查更新"),
+            Updates::Checking => ("正在检查更新…".into(), "检查中…"),
             Updates::Latest => (
                 if crate::channel::NIGHTLY {
-                    "Nightly builds skip checks."
+                    "每日构建版本不检查更新。"
                 } else {
-                    "Up to date."
+                    "已是最新版本。"
                 }
                 .into(),
-                "Check again",
+                "再次检查",
             ),
             Updates::Available(release) => (
-                format!("Wisp {} is available.", release.version()),
-                "Install and restart",
+                format!("Wisp {} 已发布。", release.version()),
+                "安装并重启",
             ),
-            Updates::Installing => ("Installing and restarting...".into(), "Installing..."),
-            Updates::Failed(error) => (error.clone(), "Try again"),
+            Updates::Installing => ("正在安装并重启…".into(), "安装中…"),
+            Updates::Failed(error) => (error.clone(), "重试"),
         };
         // Package-manager installs update through their manager.
         let status = match crate::install::current_manager() {
@@ -617,9 +621,9 @@ impl Settings {
             Some(last) => format!("{status} {last}"),
             None => status,
         };
-        add("update-action", "Update status", &status, Kind::Button(label.into()));
+        add("update-action", "更新状态", &status, Kind::Button(label.into()));
         if matches!(self.updates, Updates::Available(_)) {
-            add("release-notes", "", "", Kind::Link("What's new".into()));
+            add("release-notes", "", "", Kind::Link("更新内容".into()));
         }
     }
     pub(super) fn shown_color(&self) -> &str {
@@ -662,7 +666,7 @@ impl Settings {
         let mut color = rgba(self.shown_color());
         if let Some(channel) = channel {
             let Ok(value) = text.parse::<u8>() else {
-                self.error = Some("Enter a whole number from 0 to 255.".into());
+                self.error = Some("请输入 0 到 255 的整数。".into());
                 self.rebuild();
                 return;
             };
@@ -674,7 +678,7 @@ impl Settings {
             }] = value;
         } else {
             if text.is_empty() || crate::settings_config::validate_color(text).is_err() {
-                self.error = Some("Use #RRGGBB or #RRGGBBAA.".into());
+                self.error = Some("使用 #RRGGBB 或 #RRGGBBAA 格式。".into());
                 self.rebuild();
                 return;
             }
@@ -693,14 +697,14 @@ impl Settings {
     pub(super) fn add_folder(&mut self, text: &str) {
         let name = text.trim();
         if name.is_empty() || name.contains(['/', '\\']) {
-            self.error = Some("Enter a folder name, such as node_modules.".into());
+            self.error = Some("请输入文件夹名称，例如 node_modules。".into());
         } else if self
             .config
             .file_search_exclude
             .iter()
             .any(|s| s.eq_ignore_ascii_case(name))
         {
-            self.error = Some("This folder name is already in the list.".into());
+            self.error = Some("该文件夹名称已在列表中。".into());
         } else {
             let mut folders = self.config.file_search_exclude.clone();
             folders.push(name.into());
@@ -774,9 +778,9 @@ impl Settings {
             }
             "source" | "release-notes" => {
                 let url = windows::core::HSTRING::from(if c.id == "source" {
-                    "https://github.com/SumirSeth/wisp"
+                    "https://github.com/YuukiRitoTeng/wisp"
                 } else {
-                    "https://github.com/SumirSeth/wisp/releases/latest"
+                    "https://github.com/YuukiRitoTeng/wisp/releases/latest"
                 });
                 unsafe {
                     ShellExecuteW(
@@ -882,12 +886,12 @@ pub(super) fn rgba(text: &str) -> [u8; 4] {
 
 /// Highlight colors offered in Settings, dark enough for text on the light theme.
 const HIGHLIGHTS: [(&str, &str); 8] = [
-    ("#73559C", "Violet"),
-    ("#0F6CBD", "Blue"),
-    ("#0E7C86", "Teal"),
-    ("#107C41", "Green"),
-    ("#C4511F", "Orange"),
-    ("#C42B1C", "Red"),
-    ("#B4178E", "Pink"),
-    ("#5F5F6B", "Graphite"),
+    ("#73559C", "紫色"),
+    ("#0F6CBD", "蓝色"),
+    ("#0E7C86", "青色"),
+    ("#107C41", "绿色"),
+    ("#C4511F", "橙色"),
+    ("#C42B1C", "红色"),
+    ("#B4178E", "粉色"),
+    ("#5F5F6B", "石墨灰"),
 ];

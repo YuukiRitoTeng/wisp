@@ -1,5 +1,5 @@
 title = "Sound"
-description = "Volume, output device and each app's volume"
+description = "音量、输出设备及各应用音量"
 keywords = ["sound", "audio", "mixer", "volume mixer", "app volume"]
 
 [[part]]

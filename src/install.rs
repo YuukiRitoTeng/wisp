@@ -15,8 +15,8 @@ pub enum Manager {
 impl Manager {
     pub fn instruction(self) -> &'static str {
         match self {
-            Self::Winget => "Installed with winget. Update with winget upgrade SumirSeth.Wisp.",
-            Self::Scoop => "Installed with Scoop. Update with scoop update wisp.",
+            Self::Winget => "通过 winget 安装。请使用 winget upgrade SumirSeth.Wisp 更新。",
+            Self::Scoop => "通过 Scoop 安装。请使用 scoop update wisp 更新。",
         }
     }
 }

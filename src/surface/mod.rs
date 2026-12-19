@@ -44,6 +44,18 @@ pub struct Spec {
     pub parts: Vec<Part>,
 }
 
+impl Spec {
+    // Retain the internal title for surface navigation and user overrides.
+    pub fn display_title(&self) -> &str {
+        match self.title.as_str() {
+            "Now" => "快捷设置",
+            "Sound" => "声音",
+            "Bluetooth" => "蓝牙",
+            _ => &self.title,
+        }
+    }
+}
+
 /// Something a surface shows. Each part resolves to one or more widgets.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
@@ -341,13 +353,13 @@ impl Library {
             .map(|(index, spec)| {
                 // Says it is Wisp's own panel, since a Settings page often has the same title.
                 let subtitle = if spec.description.is_empty() {
-                    "Wisp panel".to_string()
+                    "Wisp 面板".to_string()
                 } else {
-                    format!("Wisp panel · {}", spec.description)
+                    format!("Wisp 面板 · {}", spec.description)
                 };
-                ResultItem::new(Kind::Command, spec.title.clone(), subtitle, Action::Surface(index))
+                ResultItem::new(Kind::Command, spec.display_title(), subtitle, Action::Surface(index))
                     .glyph(GLYPH)
-                    .verb("Open")
+                    .verb("打开")
             })
             .collect()
     }
@@ -356,7 +368,7 @@ impl Library {
 /// The same Back control works with mouse, Enter and the surface's arrow navigation.
 pub fn back_widget() -> Widget {
     let mut widget = Widget::new(
-        "Back to Now",
+        "返回快捷设置",
         "",
         "\u{E72B}",
         Input::Link {
@@ -460,7 +472,7 @@ impl Spec {
 }
 
 fn checking(label: &str, glyph: &'static str) -> Widget {
-    Widget::new(label, "Checking…", glyph, Input::Info { value: "…".into() })
+    Widget::new(label, "检查中…", glyph, Input::Info { value: "…".into() })
 }
 
 fn widgets(part: &Part, state: &State) -> Vec<Widget> {
@@ -469,16 +481,16 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
         Part::Networks | Part::Devices => Vec::new(),
         Part::Clock { city } => clock(city.as_deref()),
         Part::Battery => match state.battery {
-            None => vec![checking("Battery", BATTERY)],
+            None => vec![checking("电池", BATTERY)],
             Some(None) => Vec::new(),
             Some(Some(battery)) => {
                 let detail = match (battery.plugged_in, battery.saver) {
-                    (true, _) => "Plugged in",
-                    (false, true) => "Battery saver",
-                    (false, false) => "On battery",
+                    (true, _) => "已接通电源",
+                    (false, true) => "节能模式",
+                    (false, false) => "电池供电",
                 };
                 vec![Widget::new(
-                    "Battery",
+                    "电池",
                     detail,
                     BATTERY,
                     Input::Info {
@@ -493,8 +505,8 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             Some(Some(wifi)) => {
                 let detail = match (&wifi.network, wifi.on) {
                     (Some(network), _) => network.clone(),
-                    (None, true) => "Not connected".into(),
-                    (None, false) => "Off".into(),
+                    (None, true) => "未连接".into(),
+                    (None, false) => "关闭".into(),
                 };
                 vec![Widget::new(
                     "Wi-Fi",
@@ -507,17 +519,17 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             }
         },
         Part::Bluetooth => match &state.bluetooth {
-            None => vec![checking("Bluetooth", glyph::BLUETOOTH)],
+            None => vec![checking("蓝牙", glyph::BLUETOOTH)],
             Some(None) => Vec::new(),
             Some(Some(bluetooth)) => {
                 let detail = match bluetooth.connected.as_slice() {
-                    _ if !bluetooth.on => "Off".to_string(),
-                    [] => "No devices connected".into(),
+                    _ if !bluetooth.on => "关闭".to_string(),
+                    [] => "无已连接设备".into(),
                     [one] => one.clone(),
-                    [first, rest @ ..] => format!("{first} and {} more", rest.len()),
+                    [first, rest @ ..] => format!("{first} 等 {} 台其他设备", rest.len()),
                 };
                 vec![Widget::new(
-                    "Bluetooth",
+                    "蓝牙",
                     detail,
                     glyph::BLUETOOTH,
                     Input::Link {
@@ -532,16 +544,16 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
                     "{} · {}",
                     audio.device,
                     if audio.muted {
-                        "Muted".into()
+                        "已静音".into()
                     } else {
                         format!("{}%", audio.volume)
                     }
                 ),
-                Some(None) => "No output device".into(),
-                None => "Checking…".into(),
+                Some(None) => "无输出设备".into(),
+                None => "检查中…".into(),
             };
             vec![Widget::new(
-                "Sound",
+                "声音",
                 detail,
                 glyph::VOLUME,
                 Input::Link {
@@ -550,10 +562,10 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             )]
         }
         Part::Volume => match &state.audio {
-            None => vec![checking("Volume", glyph::VOLUME)],
+            None => vec![checking("音量", glyph::VOLUME)],
             Some(None) => Vec::new(),
             Some(Some(audio)) => vec![Widget::new(
-                "Volume",
+                "音量",
                 audio.device.clone(),
                 if audio.muted { glyph::MUTED } else { glyph::VOLUME },
                 Input::Slider {
@@ -564,10 +576,10 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             )],
         },
         Part::Brightness => match state.brightness {
-            None => vec![checking("Brightness", glyph::BRIGHTNESS)],
+            None => vec![checking("亮度", glyph::BRIGHTNESS)],
             Some(None) => Vec::new(),
             Some(Some(level)) => vec![Widget::new(
-                "Brightness",
+                "亮度",
                 "",
                 glyph::BRIGHTNESS,
                 Input::Slider {
@@ -583,7 +595,7 @@ fn widgets(part: &Part, state: &State) -> Vec<Widget> {
             }
             let selected = state.outputs.iter().position(|o| o.default).unwrap_or(0);
             vec![Widget::new(
-                "Output",
+                "输出",
                 "",
                 glyph::SPEAKER,
                 Input::Choice {
@@ -637,7 +649,7 @@ fn clock(city: Option<&str>) -> Vec<Widget> {
     let Some(city) = city else {
         let now = time::local();
         return vec![Widget::new(
-            "Local time",
+            "本地时间",
             now.short_date(),
             glyph::CLOCK,
             Input::Info { value: now.time() },
@@ -646,7 +658,7 @@ fn clock(city: Option<&str>) -> Vec<Widget> {
     let Some((zone, name)) = time::find(city).into_iter().next() else {
         return vec![Widget::new(
             city,
-            "Unknown city",
+            "未知城市",
             glyph::CLOCK,
             Input::Info { value: "?".into() },
         )];
@@ -824,7 +836,7 @@ mod tests {
                 .iter()
                 .map(|r| r.title.as_str())
                 .collect::<Vec<_>>(),
-            ["Now"]
+            ["快捷设置"]
         );
     }
 
@@ -833,8 +845,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let library = Library::load_from(dir.path());
         let titles = |q: &str| library.search(q).into_iter().map(|r| r.title).collect::<Vec<_>>();
-        assert_eq!(titles("mixer"), ["Sound"]);
-        assert_eq!(titles("sou"), ["Sound"]);
+        assert_eq!(titles("mixer"), ["声音"]);
+        assert_eq!(titles("sou"), ["声音"]);
         assert!(titles("so").is_empty());
     }
 
@@ -857,7 +869,7 @@ mod tests {
         let widgets = resolve(&spec, &state(), "");
         let labels: Vec<_> = widgets.iter().map(|w| w.label.as_str()).collect();
         // Nothing plays, so media has no widget.
-        assert_eq!(labels, ["Volume", "Spotify", "Battery"]);
+        assert_eq!(labels, ["音量", "Spotify", "电池"]);
         assert_eq!(widgets[1].icon.as_deref(), Some(r"exe:c:\apps\spotify.exe"));
         assert_eq!(
             widgets[1].input,

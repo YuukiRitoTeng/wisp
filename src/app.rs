@@ -84,7 +84,7 @@ const TASKBAR_ATTEMPTS: u32 = 5;
 const MIXED_FILE_RESULTS: usize = 5;
 const ONLY_FILE_RESULTS: usize = 30;
 const RESCAN_AFTER: Duration = Duration::from_secs(120);
-const PLACEHOLDER: &str = "Search apps and files, or try wifi, vol, time";
+const PLACEHOLDER: &str = "搜索应用和文件，或输入 wifi、vol、time";
 
 /// Rows that fit in `available` DIPs below the query box, always at least one.
 fn fit_rows(available: f32) -> usize {
@@ -418,7 +418,7 @@ pub fn run() -> Result<()> {
             l.updates.configure(l.hwnd, l.config.check_for_updates);
             capture::start(l);
             if let Some(error) = config_error {
-                tray::notify(l.hwnd, "Wisp config", &error, true);
+                tray::notify(l.hwnd, "Wisp 配置", &error, true);
             }
             l.updates.notify(l.hwnd);
             if opens_settings {
@@ -432,7 +432,7 @@ pub fn run() -> Result<()> {
                 l.show();
             } else if first_run && let Err(error) = launch::settings(true) {
                 // Onboarding is optional. Without the settings app, Wisp starts as usual.
-                tray::notify(l.hwnd, "Could not open Settings", &error.message(), true);
+                tray::notify(l.hwnd, "无法打开设置", &error.message(), true);
             }
         });
 
@@ -832,7 +832,7 @@ impl Launcher {
             Ok(hotkey) => hotkey,
             Err(error) => {
                 if report_errors {
-                    tray::notify(self.hwnd, "Wisp config", &error, true);
+                    tray::notify(self.hwnd, "Wisp 配置", &error, true);
                 }
                 return;
             }
@@ -860,7 +860,7 @@ impl Launcher {
                     "Windows could not register {}. Another app may use it. Change \"hotkey\" in the config.",
                     self.config.hotkey
                 );
-                tray::notify(hwnd, "Could not register shortcut", &message, true);
+                tray::notify(hwnd, "无法注册快捷键", &message, true);
             }
         }
         tray::set_tip(hwnd, &self.tooltip());
@@ -893,7 +893,7 @@ impl Launcher {
         if let Some(clash) = hotkey::dock_clash(spec, &self.config.hotkey, self.config.win_number_keys) {
             unregister(&mut self.registered_dock_hotkey);
             if report_errors {
-                tray::notify(hwnd, "Dock lock shortcut is off", &clash, true);
+                tray::notify(hwnd, "程序坞锁定快捷键已关闭", &clash, true);
             }
             return;
         }
@@ -905,7 +905,7 @@ impl Launcher {
             Err(error) => {
                 unregister(&mut self.registered_dock_hotkey);
                 if report_errors {
-                    tray::notify(hwnd, "Wisp config", &error, true);
+                    tray::notify(hwnd, "Wisp 配置", &error, true);
                 }
                 return;
             }
@@ -933,7 +933,7 @@ impl Launcher {
                 let message = format!(
                     "Windows could not register {spec}. Another app may use it. Change \"dock_hotkey\" in the config."
                 );
-                tray::notify(hwnd, "Could not register shortcut", &message, true);
+                tray::notify(hwnd, "无法注册快捷键", &message, true);
             }
         }
     }
@@ -965,7 +965,7 @@ impl Launcher {
         if (options.0 || options.1) && self.win_key_hook.is_none() && !capture::active() {
             match crate::win_key::Hook::install(self.hwnd, WM_HOTKEY, options) {
                 Ok(hook) => self.win_key_hook = Some(hook),
-                Err(error) => tray::notify(self.hwnd, "Could not enable Win key", &error.to_string(), true),
+                Err(error) => tray::notify(self.hwnd, "无法启用 Win 键", &error.to_string(), true),
             }
             tray::set_tip(self.hwnd, &self.tooltip());
         }
@@ -992,14 +992,14 @@ impl Launcher {
             Err(error) => {
                 // Keep the last valid config so a read or parse error does not change it.
                 self.config_mtime = mtime;
-                tray::notify(self.hwnd, "Wisp config", &error.message, true);
+                tray::notify(self.hwnd, "Wisp 配置", &error.message, true);
                 return;
             }
         };
         self.config_mtime = mtime;
         // One value that cannot be used falls back to its default; the rest applies.
         if let Some(warning) = warning {
-            tray::notify(self.hwnd, "Wisp config", &warning, true);
+            tray::notify(self.hwnd, "Wisp 配置", &warning, true);
         }
         let file_search_changed = config.file_search != self.config.file_search
             || config.file_search_everything != self.config.file_search_everything
@@ -1050,7 +1050,7 @@ impl Launcher {
             } {
                 Ok(dock) => self.dock = Some(dock),
                 Err(e) => {
-                    tray::notify(self.hwnd, "Could not show the dock", &e.message(), true);
+                    tray::notify(self.hwnd, "无法显示程序坞", &e.message(), true);
                     return;
                 }
             }
@@ -1261,7 +1261,7 @@ impl Launcher {
                 SetTimer(Some(self.hwnd), TASKBAR_TIMER, TASKBAR_RETRY_MS, None);
             }
         } else if self.taskbar_failures == TASKBAR_ATTEMPTS {
-            tray::notify(self.hwnd, "Could not change the taskbar", &error.message(), true);
+            tray::notify(self.hwnd, "无法更改任务栏", &error.message(), true);
         }
     }
 
@@ -1984,23 +1984,23 @@ impl Launcher {
                 0,
                 ResultItem::new(
                     Kind::Command,
-                    format!("Update Wisp to {version}"),
+                    format!("将 Wisp 更新至 {version}"),
                     "Open Settings to update",
                     Action::Update,
                 )
                 .glyph("\u{E777}")
-                .verb("Update"),
+                .verb("更新"),
             );
             self.base_results.insert(
                 1,
                 ResultItem::new(
                     Kind::Command,
-                    format!("What's new in Wisp {version}"),
-                    "Open the release notes",
+                    format!("Wisp {version} 更新内容"),
+                    "查看发行说明",
                     Action::Open(release_notes(version)),
                 )
                 .glyph("\u{E946}")
-                .verb("Open"),
+                .verb("打开"),
             );
         }
         if let Some(armed) = &self.armed {
@@ -2008,8 +2008,8 @@ impl Launcher {
                 if let Action::Command(command @ Command::Power(power)) = &item.action
                     && command == armed
                 {
-                    item.title = format!("Press Enter again to {}", power.title().to_lowercase());
-                    item.subtitle = "Type anything to cancel".into();
+                    item.title = format!("再次按 Enter 确认：{}", power.title().to_lowercase());
+                    item.subtitle = "输入任意内容取消".into();
                 }
             }
         }
@@ -2221,7 +2221,7 @@ impl Launcher {
                     *pinned,
                 );
                 if let Err(error) = crate::dock::pins::save(&file, &pins) {
-                    tray::notify(self.hwnd, "Could not save dock pins", &error.to_string(), true);
+                    tray::notify(self.hwnd, "无法保存程序坞固定项", &error.to_string(), true);
                     return;
                 }
                 if let Some(dock) = &mut self.dock {
@@ -2264,7 +2264,7 @@ impl Launcher {
             Err(e) if launch::is_cancelled(&e) => {}
             Err(e) => tray::notify(
                 self.hwnd,
-                &format!("Could not {} {}", kind.verb().to_lowercase(), title),
+                &format!("无法{} {}", kind.verb().to_lowercase(), title),
                 &e.message(),
                 true,
             ),
@@ -2326,7 +2326,7 @@ impl Launcher {
             },
             Command::WispSettings => {
                 if let Err(error) = launch::settings(false) {
-                    tray::notify(self.hwnd, "Could not open Settings", &error.message(), true);
+                    tray::notify(self.hwnd, "无法打开设置", &error.message(), true);
                 } else {
                     // Keep foreground rights until the deferred Settings message runs.
                     self.previous_foreground = HWND::default();
@@ -2344,7 +2344,7 @@ impl Launcher {
             }
             Command::WindowControl(ref target, control) => {
                 if !target.valid() {
-                    tray::notify(self.hwnd, "Wisp", "The original window was closed or replaced.", true);
+                    tray::notify(self.hwnd, "Wisp", "原窗口已关闭或已被替换。", true);
                     return;
                 }
                 self.hide();
@@ -3181,7 +3181,7 @@ impl Launcher {
                 PLACEHOLDER
             },
             chip: match (&self.scope, &self.surface) {
-                (_, Some(open)) => self.surfaces.specs.get(open.index).map(|spec| spec.title.as_str()),
+                (_, Some(open)) => self.surfaces.specs.get(open.index).map(|spec| spec.display_title()),
                 (Some(scope), None) => Some(scope.title.as_str()),
                 (None, None) => None,
             },
@@ -3249,7 +3249,7 @@ impl Launcher {
             }
             tray::CMD_SETTINGS => {
                 if let Err(error) = launch::settings(false) {
-                    tray::notify(self.hwnd, "Could not open Settings", &error.message(), true);
+                    tray::notify(self.hwnd, "无法打开设置", &error.message(), true);
                 }
             }
             tray::CMD_CONFIG => {
@@ -3262,7 +3262,7 @@ impl Launcher {
             }
             tray::CMD_AUTOSTART => {
                 if let Err(e) = system::set_autostart(!system::autostart_enabled()) {
-                    tray::notify(self.hwnd, "Could not change Start with Windows", &e.message(), true);
+                    tray::notify(self.hwnd, "无法修改开机自启", &e.message(), true);
                 }
             }
             // Defer destruction until this handler releases the launcher borrow.
@@ -3286,7 +3286,7 @@ impl Launcher {
             .map(String::as_str)
             .collect();
         if !new.is_empty() {
-            tray::notify(self.hwnd, "Wisp surfaces", &new.join("\n"), true);
+            tray::notify(self.hwnd, "Wisp 面板", &new.join("\n"), true);
         }
         self.surface_errors.clone_from(&self.surfaces.errors);
     }
@@ -3464,8 +3464,8 @@ impl Launcher {
                     .iter_mut()
                     .find(|w| w.quick == Some(surface::quick::Slot::Hint))
             {
-                hint.label = format!("Press Enter again to {}", label.to_lowercase());
-                hint.detail = "confirm".into();
+                hint.label = format!("再次按 Enter 确认：{}", label.to_lowercase());
+                hint.detail = "确认".into();
             }
         }
         open.rects = nav::layout(&open.widgets, crate::render::surface_width_for(self.launcher_width));
@@ -4212,7 +4212,7 @@ unsafe fn wndproc_inner(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) ->
         }
         crate::channel::NATIVE_SETTINGS_MESSAGE => {
             if let Err(error) = crate::native_settings::open(wparam.0) {
-                tray::notify(hwnd, "Could not open native Settings", &error.message(), true);
+                tray::notify(hwnd, "无法打开本机设置", &error.message(), true);
             }
         }
         WM_APP_SHOW => {

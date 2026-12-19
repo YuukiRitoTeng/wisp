@@ -499,9 +499,9 @@ fn row(title: impl Into<String>, subtitle: impl Into<String>, action: Action) ->
 }
 
 fn open(title: &str, link: &str) -> ResultItem {
-    row(title, "Windows Settings", Action::Open(link.into()))
+    row(title, "Windows 设置", Action::Open(link.into()))
         .glyph(glyph::SETTINGS)
-        .verb("Open")
+        .verb("打开")
 }
 
 /// Whether the query lists open windows instead of searching.
@@ -575,37 +575,37 @@ fn radio_item(
     settings: &str,
 ) -> ResultItem {
     match state {
-        None => row(name, "Checking…", Action::Open(settings.into())).verb("Open"),
+        None => row(name, "检查中…", Action::Open(settings.into())).verb("打开"),
         Some(None) => row(
             name,
-            format!("This PC has no {name} adapter"),
+            format!("此电脑没有 {name} 适配器"),
             Action::Open(settings.into()),
         )
-        .verb("Open"),
+        .verb("打开"),
         Some(Some((on, detail))) => match target {
             Some(target) => {
-                let title = format!("Turn {name} {}", if target { "on" } else { "off" });
+                let title = format!("将 {name} {}", if target { "开启" } else { "关闭" });
                 let subtitle = if on == target {
-                    format!("{name} is already {}", if on { "on" } else { "off" })
+                    format!("{name} 已经{}", if on { "开启" } else { "关闭" })
                 } else if detail.is_empty() {
-                    format!("{name} is off")
+                    format!("{name} 已关闭")
                 } else {
                     detail
                 };
-                row(title, subtitle, Action::Command(power(target))).verb(if target { "Turn on" } else { "Turn off" })
+                row(title, subtitle, Action::Command(power(target))).verb(if target { "开启" } else { "关闭" })
             }
             None => {
-                let word = if on { "On" } else { "Off" };
+                let word = if on { "开启" } else { "关闭" };
                 let mut item = row(
                     format!("{name} · {word}"),
                     if detail.is_empty() {
-                        format!("Tab for {}", drill.title().to_lowercase())
+                        format!("Tab 查看{}", drill.title().to_lowercase())
                     } else {
-                        format!("{detail} · Tab for {}", drill.title().to_lowercase())
+                        format!("{detail} · Tab 查看{}", drill.title().to_lowercase())
                     },
                     Action::Command(power(!on)),
                 )
-                .verb(if on { "Turn off" } else { "Turn on" });
+                .verb(if on { "关闭" } else { "开启" });
                 if on {
                     let start = format!("{name} · ").encode_utf16().count() as u32;
                     item.highlights = vec![(start, 2)];
@@ -627,8 +627,8 @@ fn wifi_items(words: &[&str], state: Option<&Option<wifi::State>>) -> Vec<Result
     let state = state.map(|s| {
         s.as_ref().map(|s| {
             let detail = match &s.network {
-                Some(network) => format!("Connected to {network}"),
-                None if s.on => "Not connected".into(),
+                Some(network) => format!("已连接至 {network}"),
+                None if s.on => "未连接".into(),
                 None => String::new(),
             };
             (s.on, detail)
@@ -644,7 +644,7 @@ fn wifi_items(words: &[&str], state: Option<&Option<wifi::State>>) -> Vec<Result
             WIFI_SETTINGS,
         )
         .glyph(glyph::WIFI),
-        open("Wi-Fi settings", WIFI_SETTINGS),
+        open("Wi-Fi 设置", WIFI_SETTINGS),
     ]
 }
 
@@ -659,9 +659,9 @@ fn bluetooth_items(words: &[&str], state: Option<&Option<bluetooth::State>>) -> 
         s.as_ref().map(|s| {
             let detail = match s.connected.as_slice() {
                 _ if !s.on => String::new(),
-                [] => "No devices connected".into(),
-                [one] => format!("Connected to {one}"),
-                [first, rest @ ..] => format!("Connected to {first} and {} more", rest.len()),
+                [] => "无已连接设备".into(),
+                [one] => format!("已连接至 {one}"),
+                [first, rest @ ..] => format!("已连接至 {first} 等 {} 台其他设备", rest.len()),
             };
             (s.on, detail)
         })
@@ -676,7 +676,7 @@ fn bluetooth_items(words: &[&str], state: Option<&Option<bluetooth::State>>) -> 
             BLUETOOTH_SETTINGS,
         )
         .glyph(glyph::BLUETOOTH),
-        open("Bluetooth settings", BLUETOOTH_SETTINGS),
+        open("蓝牙设置", BLUETOOTH_SETTINGS),
     ]
 }
 
@@ -690,25 +690,25 @@ fn volume_items(words: &[&str], state: Option<&Option<audio::State>>) -> Vec<Res
         return Vec::new();
     };
     let now = if audio.muted {
-        format!("Muted · {}", audio.device)
+        format!("已静音 · {}", audio.device)
     } else {
-        format!("Now {}% · {}", audio.volume, audio.device)
+        format!("当前 {}% · {}", audio.volume, audio.device)
     };
     let set = |percent: u32| {
         let percent = percent.min(100);
         row(
-            format!("Set volume to {percent}%"),
+            format!("将音量设为 {percent}%"),
             now.clone(),
             Action::Command(Command::Volume(percent)),
         )
         .glyph(glyph::VOLUME)
-        .verb("Set")
+        .verb("设置")
     };
     let mute = |muted: bool| {
         let (title, verb, glyph) = if muted {
-            ("Mute", "Mute", glyph::MUTED)
+            ("静音", "静音", glyph::MUTED)
         } else {
-            ("Unmute", "Unmute", glyph::VOLUME)
+            ("取消静音", "取消静音", glyph::VOLUME)
         };
         row(title, now.clone(), Action::Command(Command::Mute(muted)))
             .glyph(glyph)
@@ -725,19 +725,19 @@ fn volume_items(words: &[&str], state: Option<&Option<audio::State>>) -> Vec<Res
     match argument {
         None => {
             let title = if audio.muted {
-                "Volume · Muted".to_string()
+                "音量 · 已静音".to_string()
             } else {
-                format!("Volume · {}%", audio.volume)
+                format!("音量 · {}%", audio.volume)
             };
             let mut item = row(
                 title,
-                format!("{} · Tab for output devices", audio.device),
+                format!("{} · Tab 查看输出设备", audio.device),
                 Action::Command(Command::Mute(!audio.muted)),
             )
             .glyph(if audio.muted { glyph::MUTED } else { glyph::VOLUME })
-            .verb(if audio.muted { "Unmute" } else { "Mute" });
+            .verb(if audio.muted { "取消静音" } else { "静音" });
             item.drill = Some(Drill::AudioOutputs);
-            vec![item, open("Sound settings", SOUND_SETTINGS)]
+            vec![item, open("声音设置", SOUND_SETTINGS)]
         }
         Some("up") => vec![set(audio.volume + 10)],
         Some("down") => vec![set(audio.volume.saturating_sub(10))],
@@ -765,7 +765,7 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
     let Some(Some(media)) = state else {
         // Nothing to control. Only "media" and "music" say so.
         return if matches!(*name, "media" | "music") {
-            vec![row("Nothing is playing", "", Action::None).glyph(glyph::PLAY).verb("")]
+            vec![row("未播放媒体", "", Action::None).glyph(glyph::PLAY).verb("")]
         } else {
             Vec::new()
         };
@@ -781,7 +781,7 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
             .verb(verb)
     };
     // One play/pause toggle for whatever is playing, under every name.
-    let status = if media.playing { "Playing" } else { "Paused" };
+    let status = if media.playing { "播放中" } else { "已暂停" };
     let toggle = row(
         if media.title.is_empty() {
             status
@@ -796,20 +796,20 @@ fn media_items(words: &[&str], state: Option<&Option<media::State>>) -> Vec<Resu
         Action::Command(Command::Media(Control::toggle(media.playing))),
     )
     .glyph(if media.playing { glyph::PAUSE } else { glyph::PLAY })
-    .verb(if media.playing { "Pause" } else { "Play" });
+    .verb(if media.playing { "暂停" } else { "播放" });
     match *name {
         "play" | "resume" | "pause" => vec![toggle],
-        "next" | "skip" => vec![control("Next track", Control::Next, glyph::NEXT, "Next")],
+        "next" | "skip" => vec![control("下一曲", Control::Next, glyph::NEXT, "下一曲")],
         "previous" | "prev" => vec![control(
-            "Previous track",
+            "上一曲",
             Control::Previous,
             glyph::PREVIOUS,
-            "Previous",
+            "上一曲",
         )],
         "media" | "music" => vec![
             toggle,
-            control("Next track", Control::Next, glyph::NEXT, "Next"),
-            control("Previous track", Control::Previous, glyph::PREVIOUS, "Previous"),
+            control("下一曲", Control::Next, glyph::NEXT, "下一曲"),
+            control("上一曲", Control::Previous, glyph::PREVIOUS, "上一曲"),
         ],
         _ => Vec::new(),
     }
@@ -825,7 +825,7 @@ fn power_items_with_capability(query: &str, can_hibernate: bool) -> Vec<ResultIt
         .filter(|p| p.keywords().iter().any(|keyword| keyword.starts_with(query)))
         .map(|p| {
             let subtitle = if p.needs_confirmation() {
-                format!("{} · Press Enter twice", p.description())
+                format!("{} · 连按两次 Enter 确认", p.description())
             } else {
                 p.description().to_string()
             };
@@ -855,12 +855,12 @@ fn wisp_settings_item(query: &str) -> Option<ResultItem> {
     .any(|keyword| keyword.starts_with(query));
     matches.then(|| {
         row(
-            format!("{} Settings", crate::channel::NAME),
-            "Theme, shortcut, dock and more",
+            format!("{} 设置", crate::channel::NAME),
+            "主题、快捷键、程序坞等",
             Action::Command(Command::WispSettings),
         )
         .glyph(glyph::SETTINGS)
-        .verb("Open")
+        .verb("打开")
     })
 }
 
@@ -874,14 +874,14 @@ fn quit_item(query: &str) -> Option<ResultItem> {
         .iter()
         .any(|verb| verb.starts_with(query) || format!("{verb} {name}").starts_with(query));
     matches.then(|| {
-        let title = format!("Quit {}", crate::channel::NAME);
+        let title = format!("退出 {}", crate::channel::NAME);
         row(
             &title,
-            "Closes the launcher and restores the taskbar",
+            "关闭启动器并恢复任务栏",
             Action::Command(Command::Quit),
         )
         .glyph(glyph::CLOSE)
-        .verb("Quit")
+        .verb("退出")
     })
 }
 
@@ -893,19 +893,19 @@ fn time_items(words: &[&str]) -> Vec<ResultItem> {
             return vec![
                 row(
                     format!("{} · {}", now.time(), now.short_date()),
-                    "Local time · Enter to copy",
+                    "本地时间 · Enter 复制",
                     Action::Copy(now.time()),
                 )
                 .glyph(glyph::CLOCK)
-                .verb("Copy"),
+                .verb("复制"),
             ];
         }
         ["date"] | ["today"] => {
             let date = time::local().long_date();
             return vec![
-                row(date.clone(), "Today · Enter to copy", Action::Copy(date))
+                row(date.clone(), "今天 · Enter 复制", Action::Copy(date))
                     .glyph(glyph::CALENDAR)
-                    .verb("Copy"),
+                    .verb("复制"),
             ];
         }
         ["time", "in", place @ ..] | ["time", place @ ..] => place.join(" "),
@@ -923,7 +923,7 @@ fn time_items(words: &[&str]) -> Vec<ResultItem> {
                     Action::Copy(clock.time()),
                 )
                 .glyph(glyph::CLOCK)
-                .verb("Copy"),
+                .verb("复制"),
             )
         })
         .collect()
@@ -945,7 +945,7 @@ fn window_items(filter: &str, windows: &[open_windows::Window]) -> Vec<ResultIte
                 Action::Command(Command::FocusWindow(w.hwnd)),
             )
             .glyph(glyph::WINDOW)
-            .verb("Switch");
+            .verb("切换");
             item.icon = w.icon_key();
             item
         })
@@ -955,9 +955,9 @@ fn window_items(filter: &str, windows: &[open_windows::Window]) -> Vec<ResultIte
 /// The row shown while a list loads.
 pub fn loading(drill: Drill) -> ResultItem {
     let title = match drill {
-        Drill::WifiNetworks => "Looking for networks…",
-        Drill::BluetoothDevices => "Looking for devices…",
-        Drill::AudioOutputs => "Looking for output devices…",
+        Drill::WifiNetworks => "正在查找网络…",
+        Drill::BluetoothDevices => "正在查找设备…",
+        Drill::AudioOutputs => "正在查找输出设备…",
     };
     row(title, "", Action::None).glyph(drill.glyph()).verb("")
 }
@@ -981,21 +981,21 @@ pub fn network_items(
     {
         return vec![
             row(
-                "Wi-Fi is off",
-                "Turn it on to see networks",
+                "Wi-Fi 已关闭",
+                "开启后查看网络",
                 Action::Command(Command::WifiPower(true)),
             )
             .glyph(glyph::WIFI)
-            .verb("Turn on"),
+            .verb("开启"),
         ];
     }
     let networks = match networks {
         None => return vec![loading(Drill::WifiNetworks)],
         Some(Err(error)) => {
             return vec![
-                row("Cannot list networks", error, Action::Open(WIFI_SETTINGS.into()))
+                row("无法列出网络", error, Action::Open(WIFI_SETTINGS.into()))
                     .glyph(glyph::WIFI)
-                    .verb("Open"),
+                    .verb("打开"),
             ];
         }
         Some(Ok(networks)) => networks,
@@ -1005,24 +1005,24 @@ pub fn network_items(
         .iter()
         .map(|network| {
             let mut details = vec![if network.connected {
-                "Connected"
+                "已连接"
             } else if network.profile.is_some() {
-                "Saved"
+                "已保存"
             } else {
-                "New"
+                "新网络"
             }];
             // Without location access, saved networks have no security details.
             if !networks.location_off {
-                details.push(if network.secured { "secured" } else { "open" });
+                details.push(if network.secured { "已加密" } else { "开放" });
             }
             let mut subtitle = details.join(" · ");
             if let Some(signal) = network.signal {
-                subtitle.push_str(&format!(" · {signal}% signal"));
+                subtitle.push_str(&format!(" · 信号 {signal}%"));
             }
             let (action, verb) = match &network.profile {
-                _ if network.connected => (Action::Open(WIFI_SETTINGS.into()), "Settings"),
-                Some(profile) => (Action::Command(Command::WifiConnect(profile.clone())), "Connect"),
-                None => (Action::Open(NETWORK_FLYOUT.into()), "Connect"),
+                _ if network.connected => (Action::Open(WIFI_SETTINGS.into()), "设置"),
+                Some(profile) => (Action::Command(Command::WifiConnect(profile.clone())), "连接"),
+                None => (Action::Open(NETWORK_FLYOUT.into()), "连接"),
             };
             let glyph = if network.connected {
                 glyph::CHECK
@@ -1037,12 +1037,12 @@ pub fn network_items(
     if networks.location_off {
         items.push(
             row(
-                "Show networks nearby",
-                "Windows needs location access to list nearby Wi-Fi networks",
+                "显示附近的网络",
+                "Windows 需要定位权限才能列出附近的 Wi-Fi 网络",
                 Action::Open(LOCATION_SETTINGS.into()),
             )
             .glyph(glyph::LOCATION)
-            .verb("Open"),
+            .verb("打开"),
         );
     }
     items
@@ -1052,32 +1052,32 @@ pub fn network_items(
 /// so Enter opens Bluetooth settings.
 fn device_items(state: Option<bluetooth::State>) -> Vec<ResultItem> {
     match state {
-        None => vec![open("This PC has no Bluetooth adapter", BLUETOOTH_SETTINGS)],
+        None => vec![open("此电脑没有蓝牙适配器", BLUETOOTH_SETTINGS)],
         Some(state) if !state.on => vec![
             row(
-                "Bluetooth is off",
-                "Turn it on to see devices",
+                "蓝牙已关闭",
+                "开启后查看设备",
                 Action::Command(Command::BluetoothPower(true)),
             )
             .glyph(glyph::BLUETOOTH)
-            .verb("Turn on"),
+            .verb("开启"),
         ],
         Some(_) => {
             let devices = bluetooth::devices();
             if devices.is_empty() {
-                return vec![open("No paired devices", BLUETOOTH_SETTINGS)];
+                return vec![open("无已配对设备", BLUETOOTH_SETTINGS)];
             }
             devices
                 .into_iter()
                 .map(|device| {
                     let (subtitle, glyph) = if device.connected {
-                        ("Connected · Enter for Bluetooth settings", glyph::CHECK)
+                        ("已连接 · Enter 打开蓝牙设置", glyph::CHECK)
                     } else {
-                        ("Paired · Enter for Bluetooth settings", glyph::BLUETOOTH)
+                        ("已配对 · Enter 打开蓝牙设置", glyph::BLUETOOTH)
                     };
                     row(device.name, subtitle, Action::Open(BLUETOOTH_SETTINGS.into()))
                         .glyph(glyph)
-                        .verb("Settings")
+                        .verb("设置")
                 })
                 .collect()
         }
@@ -1086,23 +1086,23 @@ fn device_items(state: Option<bluetooth::State>) -> Vec<ResultItem> {
 
 fn output_items(outputs: Result<Vec<audio::Output>, String>) -> Vec<ResultItem> {
     match outputs {
-        Err(error) => vec![open(&format!("Cannot list output devices: {error}"), SOUND_SETTINGS)],
-        Ok(outputs) if outputs.is_empty() => vec![open("No output devices", SOUND_SETTINGS)],
+        Err(error) => vec![open(&format!("无法列出输出设备：{error}"), SOUND_SETTINGS)],
+        Ok(outputs) if outputs.is_empty() => vec![open("无输出设备", SOUND_SETTINGS)],
         Ok(outputs) => outputs
             .into_iter()
             .map(|output| {
                 if output.default {
-                    row(output.name, "In use", Action::Open(SOUND_SETTINGS.into()))
+                    row(output.name, "使用中", Action::Open(SOUND_SETTINGS.into()))
                         .glyph(glyph::CHECK)
-                        .verb("Settings")
+                        .verb("设置")
                 } else {
                     row(
                         output.name,
-                        "Output device",
+                        "输出设备",
                         Action::Command(Command::Output(output.id)),
                     )
                     .glyph(glyph::SPEAKER)
-                    .verb("Use")
+                    .verb("使用")
                 }
             })
             .collect(),
@@ -1130,11 +1130,11 @@ fn setting_actions(query: &str, state: &State) -> Vec<ResultItem> {
                 items.push(
                     row(
                         if target {
-                            "Turn Night Light on"
+                            "开启夜间模式"
                         } else {
-                            "Turn Night Light off"
+                            "关闭夜间模式"
                         },
-                        if on { "Night Light is on" } else { "Night Light is off" },
+                        if on { "已开启夜间模式" } else { "已关闭夜间模式" },
                         Action::Command(Command::NightLight(target)),
                     )
                     .glyph(glyph::SETTINGS),
@@ -1158,16 +1158,16 @@ fn setting_actions(query: &str, state: &State) -> Vec<ResultItem> {
         {
             let light = !modes[0];
             let current = match modes {
-                [true, true] => "Light mode is on",
-                [false, false] => "Dark mode is on",
-                _ => "Mixed app and system modes",
+                [true, true] => "已启用浅色模式",
+                [false, false] => "已启用深色模式",
+                _ => "应用和系统使用不同模式",
             };
             items.push(
                 row(
                     if light {
-                        "Switch to light mode"
+                        "切换为浅色模式"
                     } else {
-                        "Switch to dark mode"
+                        "切换为深色模式"
                     },
                     current,
                     Action::Command(Command::LightMode(light)),
@@ -1256,37 +1256,37 @@ mod tests {
         assert!(titles("note", &state).is_empty());
         assert!(titles("wifi please", &state).is_empty());
         for query in ["wi", "wifi", "Wi-Fi", "wireless", "wlan"] {
-            assert_eq!(titles(query, &state)[0], "Wi-Fi · On", "{query}");
+            assert_eq!(titles(query, &state)[0], "Wi-Fi · 开启", "{query}");
         }
         let off = &search("wifi off", &state)[0];
-        assert_eq!(off.title, "Turn Wi-Fi off");
+        assert_eq!(off.title, "将 Wi-Fi 关闭");
         assert!(matches!(off.action, Action::Command(Command::WifiPower(false))));
     }
 
     #[test]
     fn radio_rows_toggle_and_drill_into_lists() {
         let on = &search("wifi", &ready())[0];
-        assert_eq!(on.subtitle, "Connected to Home · Tab for networks");
-        assert_eq!(on.enter_label(), "Turn off");
+        assert_eq!(on.subtitle, "已连接至 Home · Tab 查看网络");
+        assert_eq!(on.enter_label(), "关闭");
         assert_eq!(on.drill, Some(Drill::WifiNetworks));
         assert_eq!(on.highlights, vec![(8, 2)]);
-        assert_eq!(search("wifi", &State::default())[0].subtitle, "Checking…");
+        assert_eq!(search("wifi", &State::default())[0].subtitle, "检查中…");
         let bt = &search("bt", &ready())[0];
-        assert_eq!(bt.title, "Bluetooth · Off");
+        assert_eq!(bt.title, "Bluetooth · 关闭");
         assert!(matches!(bt.action, Action::Command(Command::BluetoothPower(true))));
-        assert_eq!(titles("blu", &ready())[0], "Bluetooth · Off");
+        assert_eq!(titles("blu", &ready())[0], "Bluetooth · 关闭");
         assert!(titles("bl", &ready()).is_empty());
     }
 
     #[test]
     fn sets_volume_and_mutes() {
         let state = ready();
-        assert_eq!(titles("vol", &state)[0], "Volume · 43%");
-        assert_eq!(titles("vol 40", &state), ["Set volume to 40%"]);
-        assert_eq!(titles("volume 140", &state), ["Set volume to 100%"]);
-        assert_eq!(titles("vol up", &state), ["Set volume to 53%"]);
-        assert_eq!(titles("vol -50", &state), ["Set volume to 0%"]);
-        assert_eq!(titles("mute", &state), ["Mute"]);
+        assert_eq!(titles("vol", &state)[0], "音量 · 43%");
+        assert_eq!(titles("vol 40", &state), ["将音量设为 40%"]);
+        assert_eq!(titles("volume 140", &state), ["将音量设为 100%"]);
+        assert_eq!(titles("vol up", &state), ["将音量设为 53%"]);
+        assert_eq!(titles("vol -50", &state), ["将音量设为 0%"]);
+        assert_eq!(titles("mute", &state), ["静音"]);
         assert!(titles("vol loud", &state).is_empty());
     }
 
@@ -1303,18 +1303,18 @@ mod tests {
             ..ready()
         };
         assert!(titles("next", &idle).is_empty());
-        assert_eq!(titles("music", &idle), ["Nothing is playing"]);
+        assert_eq!(titles("music", &idle), ["未播放媒体"]);
     }
 
     #[test]
     fn finds_power_commands_time_and_settings() {
         let state = ready();
-        assert_eq!(titles("restart", &state), ["Restart"]);
-        assert_eq!(titles("shut", &state), ["Shut down"]);
+        assert_eq!(titles("restart", &state), ["重启"]);
+        assert_eq!(titles("shut", &state), ["关机"]);
         assert!(titles("re", &state).is_empty());
-        assert_eq!(titles("quit", &state), ["Quit Wisp"]);
-        assert_eq!(titles("exit wi", &state), ["Quit Wisp"]);
-        let settings = format!("{} Settings", crate::channel::NAME);
+        assert_eq!(titles("quit", &state), ["退出 Wisp"]);
+        assert_eq!(titles("exit wi", &state), ["退出 Wisp"]);
+        let settings = format!("{} 设置", crate::channel::NAME);
         for query in [
             "wisp",
             "wis",
@@ -1328,10 +1328,10 @@ mod tests {
         }
         assert!(!titles("se", &state).contains(&settings));
         assert!(!titles("wifi", &state).contains(&settings));
-        assert_eq!(search("lock", &state)[0].subtitle, "Locks the PC");
+        assert_eq!(search("lock", &state)[0].subtitle, "锁定计算机");
         assert_eq!(
             search("restart", &state)[0].subtitle,
-            "Restarts the PC · Press Enter twice"
+            "重新启动计算机 · 连按两次 Enter 确认"
         );
         assert!(search("time", &state)[0].title.contains(" · "));
         time::preload();
@@ -1341,7 +1341,7 @@ mod tests {
         assert_eq!(titles("display", &state), ["Display"]);
         // The Bluetooth command already links to its settings page, so the
         // matching Settings page is not listed again.
-        assert_eq!(titles("bluetooth", &state), ["Bluetooth · Off", "Bluetooth settings"]);
+        assert_eq!(titles("bluetooth", &state), ["Bluetooth · 关闭", "蓝牙设置"]);
     }
 
     #[test]
@@ -1349,8 +1349,8 @@ mod tests {
         for query in ["hib", "hiber", "hibernate", "hibernation"] {
             let items = power_items_with_capability(query, true);
             assert_eq!(items.len(), 1, "{query}");
-            assert_eq!(items[0].title, "Hibernate");
-            assert_eq!(items[0].subtitle, "Saves your session and turns off the PC");
+            assert_eq!(items[0].title, "休眠");
+            assert_eq!(items[0].subtitle, "保存会话并关闭计算机");
             assert!(matches!(
                 items[0].action,
                 Action::Command(Command::Power(Power::Hibernate))
@@ -1360,7 +1360,7 @@ mod tests {
         }
         assert!(power_items_with_capability("hi", true).is_empty());
         assert!(power_items_with_capability("hibernate please", true).is_empty());
-        assert_eq!(power_items_with_capability("sleep", false)[0].title, "Sleep");
+        assert_eq!(power_items_with_capability("sleep", false)[0].title, "睡眠");
         assert!(!Power::Hibernate.needs_confirmation());
         assert!(Power::ShutDown.needs_confirmation());
         assert!(Power::Restart.needs_confirmation());
@@ -1376,7 +1376,7 @@ mod tests {
         // A first letter of more than one byte is not cut in half.
         assert!(!is_window_query("é"));
         assert_eq!(search("  W CODE ", &state).len(), 1);
-        assert_eq!(titles(" WiFi ", &state)[0], "Wi-Fi · On");
+        assert_eq!(titles(" WiFi ", &state)[0], "Wi-Fi · 开启");
         let items = search("w code", &state);
         assert_eq!(items[0].subtitle, "Code");
         assert_eq!(items[0].icon.as_deref(), Some(r"exe:c:\apps\code.exe"));
@@ -1407,13 +1407,13 @@ mod tests {
             location_off: true,
         });
         let items = network_items(state.wifi.as_ref(), Some(&networks));
-        assert_eq!(items[0].subtitle, "Connected · 80% signal");
-        assert_eq!(items[1].subtitle, "Saved");
+        assert_eq!(items[0].subtitle, "已连接 · 信号 80%");
+        assert_eq!(items[1].subtitle, "已保存");
         assert!(matches!(&items[1].action, Action::Command(Command::WifiConnect(p)) if p == "Office"));
-        assert_eq!(items.last().unwrap().title, "Show networks nearby");
+        assert_eq!(items.last().unwrap().title, "显示附近的网络");
         assert_eq!(
             network_items(state.wifi.as_ref(), None)[0].title,
-            "Looking for networks…"
+            "正在查找网络…"
         );
     }
 }
@@ -1440,9 +1440,9 @@ mod system_action_tests {
             assert_eq!(
                 rows[0].title,
                 if on {
-                    "Turn Night Light off"
+                    "关闭夜间模式"
                 } else {
-                    "Turn Night Light on"
+                    "开启夜间模式"
                 }
             );
             assert!(matches!(rows[0].action, Action::Command(Command::NightLight(target)) if target != on));
@@ -1517,9 +1517,9 @@ mod system_action_tests {
     #[test]
     fn color_mode_is_one_toggle_under_every_name() {
         for (modes, light, subtitle) in [
-            ([true, true], false, "Light mode is on"),
-            ([false, false], true, "Dark mode is on"),
-            ([true, false], false, "Mixed app and system modes"),
+            ([true, true], false, "已启用浅色模式"),
+            ([false, false], true, "已启用深色模式"),
+            ([true, false], false, "应用和系统使用不同模式"),
         ] {
             let state = State {
                 color_modes: Some(modes),

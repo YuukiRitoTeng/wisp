@@ -33,7 +33,7 @@ pub struct Card {
     pub days: Vec<Day>,
     /// The city as written in the config, its time, and how far it is from here.
     pub zones: Vec<(String, String, String)>,
-    /// "Focus timer" and when it ends, while one runs.
+    /// "专注计时" and when it ends, while one runs.
     pub timer: Option<(String, String)>,
 }
 
@@ -44,7 +44,7 @@ pub fn card(zones: &[String], timer_end: Option<SYSTEMTIME>) -> Card {
     let weekdays = std::array::from_fn(|column| weekday_name((first as usize + column) % 7));
     Card {
         title: date_text(&now, w!("MMMM yyyy")).unwrap_or_else(|| format!("{}-{:02}", now.wYear, now.wMonth)),
-        week: format!("Week {}", iso_week(now.wYear, now.wMonth, now.wDay)),
+        week: format!("第 {} 周", iso_week(now.wYear, now.wMonth, now.wDay)),
         weekdays,
         days: month(now.wYear, now.wMonth, now.wDay, first),
         zones: zones
@@ -55,7 +55,7 @@ pub fn card(zones: &[String], timer_end: Option<SYSTEMTIME>) -> Card {
                 Some((name.trim().to_string(), clock.time(), offset(clock.ahead)))
             })
             .collect(),
-        timer: timer_end.map(|end| ("Focus timer".to_string(), format!("ends {}", time_text(&end)))),
+        timer: timer_end.map(|end| ("专注计时".to_string(), format!("结束于 {}", time_text(&end)))),
     }
 }
 
@@ -125,10 +125,10 @@ pub fn iso_week(year: u16, month: u16, day: u16) -> u16 {
     }
 }
 
-/// "+3:30", "−10:30", or "same time".
+/// "+3:30", "−10:30", or "同一时间".
 pub fn offset(ahead: i64) -> String {
     if ahead == 0 {
-        return "same time".to_string();
+        return "同一时间".to_string();
     }
     let minutes = ahead.unsigned_abs();
     let sign = if ahead > 0 { '+' } else { '\u{2212}' };
@@ -281,7 +281,7 @@ mod tests {
     fn writes_offsets_with_a_true_minus() {
         assert_eq!(offset(210), "+3:30");
         assert_eq!(offset(-630), "\u{2212}10:30");
-        assert_eq!(offset(0), "same time");
+        assert_eq!(offset(0), "同一时间");
     }
 
     #[test]

@@ -27,29 +27,29 @@ use Action::{Settings, SystemTool, Terminal};
 
 const MOBILITY_CENTER: &str = r"System32\mblctr.exe";
 const TOOLS: &[(&str, Action)] = &[
-    ("Installed apps", Settings("ms-settings:appsfeatures")),
-    ("Mobility Center", SystemTool(MOBILITY_CENTER, None)),
-    ("Power Options", Settings("ms-settings:powersleep")),
-    ("Event Viewer", SystemTool(r"System32\eventvwr.exe", None)),
-    ("System", Settings("ms-settings:about")),
-    ("Device Manager", SystemTool(r"System32\devmgmt.msc", None)),
-    ("Network Connections", Settings("ms-settings:network-status")),
-    ("Disk Management", SystemTool(r"System32\diskmgmt.msc", None)),
-    ("Computer Management", SystemTool(r"System32\compmgmt.msc", None)),
-    ("Terminal", Terminal { admin: false }),
-    ("Terminal (Admin)", Terminal { admin: true }),
+    ("已安装的应用", Settings("ms-settings:appsfeatures")),
+    ("移动中心", SystemTool(MOBILITY_CENTER, None)),
+    ("电源选项", Settings("ms-settings:powersleep")),
+    ("事件查看器", SystemTool(r"System32\eventvwr.exe", None)),
+    ("系统", Settings("ms-settings:about")),
+    ("设备管理器", SystemTool(r"System32\devmgmt.msc", None)),
+    ("网络连接", Settings("ms-settings:network-status")),
+    ("磁盘管理", SystemTool(r"System32\diskmgmt.msc", None)),
+    ("计算机管理", SystemTool(r"System32\compmgmt.msc", None)),
+    ("终端", Terminal { admin: false }),
+    ("终端（管理员）", Terminal { admin: true }),
 ];
 
 // Explorer uses these shell targets in the WinX shortcuts.
 const SHORTCUTS: &[(&str, Action)] = &[
-    ("Task Manager", SystemTool(r"System32\taskmgr.exe", Some("/0"))),
-    ("Settings", Settings("ms-settings:")),
+    ("任务管理器", SystemTool(r"System32\taskmgr.exe", Some("/0"))),
+    ("设置", Settings("ms-settings:")),
     (
-        "File Explorer",
+        "文件资源管理器",
         explorer("shell:::{52205fd8-5dfb-447d-801a-d0b52f2e83e1}"),
     ),
-    ("Search", explorer("shell:::{2559a1f8-21d7-11d4-bdaf-00c04f60b9f0}")),
-    ("Run", explorer("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}")),
+    ("搜索", explorer("shell:::{2559a1f8-21d7-11d4-bdaf-00c04f60b9f0}")),
+    ("运行", explorer("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}")),
 ];
 
 const fn explorer(target: &'static str) -> Action {
@@ -183,7 +183,7 @@ fn populate(menu: HMENU, actions: &mut Vec<Action>) -> Result<()> {
     unsafe { AppendMenuW(menu, MF_SEPARATOR, 0, None)? };
 
     let submenu = unsafe { CreatePopupMenu()? };
-    if let Err(error) = unsafe { AppendMenuW(menu, MF_POPUP, submenu.0 as usize, w!("Shut down or sign out")) } {
+    if let Err(error) = unsafe { AppendMenuW(menu, MF_POPUP, submenu.0 as usize, w!("关机或注销")) } {
         let _ = unsafe { DestroyMenu(submenu) };
         return Err(error);
     }
@@ -207,7 +207,7 @@ fn populate(menu: HMENU, actions: &mut Vec<Action>) -> Result<()> {
     append(
         menu,
         actions,
-        "Desktop",
+        "桌面",
         explorer("shell:::{3080f90d-d7ad-11d9-bd98-0000947b0257}"),
     )
 }

@@ -32,7 +32,7 @@ pub mod layout {
     pub const PAD: f32 = 8.0;
     pub const LIST_PAD: f32 = 6.0;
     pub const LIST_TOP: f32 = INPUT_H + 1.0 + LIST_PAD;
-    /// A section's title above its results, such as "Apps".
+    /// A section's title above its results, such as "应用".
     pub const HEADER_H: f32 = 28.0;
 
     pub fn height(rows: usize) -> f32 {
@@ -329,7 +329,7 @@ struct Formats {
     hint: IDWriteTextFormat,
     /// The lock beside a secured Wi-Fi network.
     lock: IDWriteTextFormat,
-    /// A results section's title, such as "Apps".
+    /// A results section's title, such as "应用".
     section: IDWriteTextFormat,
     /// A version after a tile's title, as large as the title but lighter.
     tag: IDWriteTextFormat,
@@ -487,7 +487,7 @@ impl SearchAssets {
                 stroke,
                 enter: Keycap::new(dw, keys, "Enter")?,
                 tab: Keycap::new(dw, keys, "Tab")?,
-                actions: Keycap::new(dw, keys, "Actions")?,
+                actions: Keycap::new(dw, keys, "操作")?,
             })
         }
     }
@@ -975,11 +975,11 @@ unsafe fn draw_frame(
         }
         // Quiet key hints at the box's end, once there is something to move through.
         let keys = if f.surface.is_some() {
-            "\u{2191}\u{2193} move    \u{2190}\u{2192} adjust    Esc close"
+            "\u{2191}\u{2193} 移动    \u{2190}\u{2192} 调节    Esc 关闭"
         } else if f.rows > 0 && f.preview_hint {
-            "\u{2191}\u{2193} move    Ctrl+Y preview    Esc close"
+            "\u{2191}\u{2193} 移动    Ctrl+Y 预览    Esc 关闭"
         } else if f.rows > 0 {
-            "\u{2191}\u{2193} move    Esc close"
+            "\u{2191}\u{2193} 移动    Esc 关闭"
         } else {
             ""
         };
@@ -1237,7 +1237,7 @@ unsafe fn draw_frame(
                 }
 
                 if selected && !item.enter_label().is_empty() {
-                    // "Open [Enter]", then "Actions [Tab]" when the item has more to show.
+                    // "打开 [Enter]", then "操作 [Tab]" when the item has more to show.
                     let mut right = width - PAD - 14.0;
                     if more {
                         keycap(&search.tab, rt, brush, p, right, mid);
@@ -1382,7 +1382,7 @@ unsafe fn draw_surface(
             brush.SetColor(&p.subtext);
             draw_text(
                 rt,
-                "Nothing matches",
+                "没有匹配的结果",
                 &fm.small,
                 rect(ox, oy, ox + surface_width_for(f.width), oy + 48.0),
                 brush,
@@ -1697,7 +1697,7 @@ unsafe fn draw_surface(
                 }
                 Input::Slider { value, muted, .. } => {
                     let label: Cow<str> = if *muted {
-                        format!("{} · Muted", widget.label).into()
+                        format!("{} · 已静音", widget.label).into()
                     } else if widget.detail.is_empty() {
                         widget.label.as_str().into()
                     } else {
