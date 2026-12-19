@@ -410,7 +410,7 @@ fn launcher_ranking_table() {
         Case {
             query: "Settings",
             kind: Command,
-            top: "Wisp Settings",
+            top: "Wisp 设置",
             top3: None,
         },
         Case {
@@ -538,17 +538,13 @@ fn launcher_ranking_table() {
             query: "vis",
             kind: App,
             top: "Visual Studio 2022",
-            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "Search the web for “vis”"]),
+            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "在网上搜索「vis」"]),
         },
         Case {
             query: "visual",
             kind: App,
             top: "Visual Studio 2022",
-            top3: Some(&[
-                "Visual Studio 2022",
-                "Visual Studio Code",
-                "Search the web for “visual”",
-            ]),
+            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "在网上搜索「visual」"]),
         },
         Case {
             query: "term",
@@ -628,7 +624,7 @@ fn launcher_ranking_table() {
             query: "vs",
             kind: App,
             top: "Visual Studio 2022",
-            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "Search the web for “vs”"]),
+            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "在网上搜索「vs」"]),
         },
         Case {
             query: "obs studio",
@@ -685,7 +681,7 @@ fn launcher_ranking_table() {
             query: "^vis",
             kind: App,
             top: "Visual Studio 2022",
-            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "Search the web for “^vis”"]),
+            top3: Some(&["Visual Studio 2022", "Visual Studio Code", "在网上搜索「^vis」"]),
         },
         Case {
             query: "terminal$",
@@ -751,57 +747,57 @@ fn launcher_ranking_table() {
         Case {
             query: "!yt cats",
             kind: Bang,
-            top: "Search YouTube for “cats”",
+            top: "在 YouTube 中搜索「cats」",
             top3: None,
         },
         Case {
             query: "cats !yt",
             kind: Bang,
-            top: "Search YouTube for “cats”",
+            top: "在 YouTube 中搜索「cats」",
             top3: None,
         },
         Case {
             query: "!yt",
             kind: Bang,
-            top: "Open YouTube",
+            top: "打开 YouTube",
             top3: None,
         },
         Case {
             query: "cats !w",
             kind: Bang,
-            top: "Search Wikipedia for “cats”",
+            top: "在 Wikipedia 中搜索「cats」",
             top3: None,
         },
         // Setting commands.
         Case {
             query: "wifi off",
             kind: Command,
-            top: "Turn Wi-Fi off",
-            top3: Some(&["Turn Wi-Fi off", "Wi-Fi settings", "Search the web for “wifi off”"]),
+            top: "将 Wi-Fi 关闭",
+            top3: Some(&["将 Wi-Fi 关闭", "Wi-Fi 设置", "在网上搜索「wifi off」"]),
         },
         Case {
             query: "bt",
             kind: Command,
-            top: "Bluetooth · Off",
-            top3: Some(&["Bluetooth · Off", "Bluetooth settings", "Search the web for “bt”"]),
+            top: "Bluetooth · 关闭",
+            top3: Some(&["Bluetooth · 关闭", "蓝牙设置", "在网上搜索「bt」"]),
         },
         Case {
             query: "vol 40",
             kind: Command,
-            top: "Set volume to 40%",
+            top: "将音量设为 40%",
             top3: None,
         },
         Case {
             query: "mute",
             kind: Command,
-            top: "Mute",
+            top: "静音",
             top3: None,
         },
         Case {
             query: "dark mode",
             kind: Command,
-            top: "Switch to light mode",
-            top3: Some(&["Switch to light mode", "Colors", "Search the web for “dark mode”"]),
+            top: "切换为浅色模式",
+            top3: Some(&["切换为浅色模式", "Colors", "在网上搜索「dark mode」"]),
         },
     ];
 
@@ -856,7 +852,7 @@ fn special_results_carry_expected_actions() {
 
     let url = search("https://github.com");
     assert_eq!(url[0].kind, Kind::Url);
-    assert_eq!(url[0].subtitle, "Open in browser");
+    assert_eq!(url[0].subtitle, "在浏览器中打开");
     assert_eq!(url[0].action, Action::Open("https://github.com".into()));
 
     let bang = search("!yt cats");
@@ -868,7 +864,7 @@ fn special_results_carry_expected_actions() {
         Action::Open("https://www.youtube.com/results?search_query=cats".into())
     );
     let alone = search("!yt");
-    assert_eq!(alone[0].enter_label(), "Open");
+    assert_eq!(alone[0].enter_label(), "打开");
     assert!(alone.len() > 1 && alone.iter().all(|r| r.kind == Kind::Bang));
 
     let wifi_off = search("wifi off");
@@ -1103,7 +1099,7 @@ fn term_does_not_match_character_map() {
         results
             .iter()
             .map(String::as_str)
-            .take_while(|t| *t != "Search the web for “term”")
+            .take_while(|t| *t != "在网上搜索「term」")
             .collect::<Vec<_>>(),
         ["Windows Terminal"],
         "titles: {results:?}"
@@ -1117,7 +1113,7 @@ fn steam_does_not_match_microsoft_teams() {
         results
             .iter()
             .map(String::as_str)
-            .take_while(|t| *t != "Search the web for “steam”")
+            .take_while(|t| *t != "在网上搜索「steam」")
             .collect::<Vec<_>>(),
         ["Steam"],
         "titles: {results:?}"
@@ -1131,7 +1127,7 @@ fn vlc_does_not_match_visual_studio_code() {
         results
             .iter()
             .map(String::as_str)
-            .take_while(|t| *t != "Search the web for “vlc”")
+            .take_while(|t| *t != "在网上搜索「vlc」")
             .collect::<Vec<_>>(),
         ["VLC media player"],
         "titles: {results:?}"
